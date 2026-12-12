@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05070a">
+<meta name="description" content="College football, coached by you. A free single-player coaching career.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SimCFB">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>SimCFB</title>
+<!-- (8 Oct, round-4 tester: a slow phone's first visit was a blank screen for ~6 s while the game's code came down - the
+     name and "Loading" in plain HTML and CSS show at once; the game draws over them) -->
+<style>
+html, body { height: 100%; margin: 0; background: #05070a; }
+.boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; color: #a3acbc; font: 500 15px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: radial-gradient(60% 50% at 50% -18%, rgba(190,210,255,.32), transparent 70%), linear-gradient(180deg, #0b1018 0%, #0c121c 46%, #0e2316 64%, #0a1a10 100%); }
+.boot-logo { font: 700 64px 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif-condensed, sans-serif; letter-spacing: .02em; color: #eef1f6; line-height: .9; }
+.boot-logo b { color: #e0303a; }
+.boot-bar { width: 12rem; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,.08); }
+.boot-bar i { display: block; width: 35%; height: 100%; border-radius: 2px; background: #3ddc84; animation: boot 1.1s ease-in-out infinite; }
+@keyframes boot { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+</style>
+</head>
+<body>
+<div id="root"><div class="boot"><div class="boot-logo">Sim<b>CFB</b></div><div>Loading…</div><div class="boot-bar"><i></i></div></div></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

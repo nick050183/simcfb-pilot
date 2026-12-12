@@ -1,0 +1,1243 @@
+/* SimCFB: a landscape game UI. Everything is sized in rem, and the root size follows the screen: about 13px on a phone
+   held sideways, about 20px on a 1080p desktop, so the same layout reads well on both. */
+:root {
+  --team: #b22026; --team2: #1a1a1a;
+  --panel: rgba(14, 18, 26, .80); --panel2: rgba(30, 36, 48, .86); --sel: rgba(78, 92, 116, .5);
+  --line: rgba(255, 255, 255, .09); --line2: rgba(255, 255, 255, .2);
+  --txt: #eef1f6; --dim: #a3acbc; --mute: #6f798b;
+  --good: #3ddc84; --bad: #ff6b77; --gold: #e3b341; --bronze: #c46a32; --blue: #4ea1ff;
+  --radius: .55rem;
+  /* the playbook diagrams (playbook.js) on dark cards */
+  --pb-field: transparent; --pb-yard: rgba(255,255,255,.07); --pb-los: rgba(255,255,255,.28); --pb-ink: #e9edf3; --pb-paper: transparent;
+  --pb-carry: #ffd23a; --pb-pull: #ff9f43; --pb-block: #8c97ab; --pb-def: #6cb4ff; --pb-zone: rgba(108,180,255,.14); --pb-zone2: rgba(236,190,106,.18); --pb-ghost: #5d6a80;
+  font-size: clamp(12.5px, calc(.55vw + .85vh), 20px);
+  --fs-min: 0px;   /* (8 Oct: the floor of every small size - 13px on a phone, the block at the end of the file) */
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body { background: #05070a; color: var(--txt); font: 400 1rem/1.35 Inter, system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+.dim { color: var(--dim); } .mute { color: var(--mute); } .good { color: var(--good); } .bad { color: var(--bad); } .gold { color: var(--gold); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* the stadium behind every menu */
+.stadium { position: fixed; inset: 0; z-index: 0; overflow: hidden; background:
+  radial-gradient(60% 50% at 50% -18%, rgba(190,210,255,.42), transparent 70%),
+  radial-gradient(30% 30% at 12% 0%, rgba(200,220,255,.24), transparent 70%),
+  radial-gradient(30% 30% at 88% 0%, rgba(200,220,255,.24), transparent 70%),
+  linear-gradient(180deg, #0b1018 0%, #0c121c 46%, #0e2316 64%, #0a1a10 100%); }
+.stadium svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; filter: blur(1.5px); opacity: .5; }
+.stadium::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,7,10,.2), rgba(5,7,10,.55)); }
+.stadium .lights { position: absolute; top: 1.4%; left: 0; right: 0; display: flex; justify-content: space-around; padding: 0 9%; filter: blur(2px); opacity: .75; }
+.stadium .lights i { width: 1.8rem; height: .45rem; border-radius: .3rem; background: #dfe9ff; box-shadow: 0 0 1.4rem .5rem rgba(200,220,255,.5); }
+
+.screen { position: fixed; inset: 0; z-index: 1; padding: max(.9rem, env(safe-area-inset-top)) max(3.2rem, env(safe-area-inset-right)) max(.9rem, env(safe-area-inset-bottom)) max(3.2rem, env(safe-area-inset-left)); display: flex; flex-direction: column; }
+
+/* top bar */
+.topbar { display: flex; align-items: center; gap: 1.2rem; height: 2.6rem; flex: none; }
+.logo { font: 700 1.55rem 'Barlow Condensed', sans-serif; letter-spacing: .02em; }
+.logo b { color: #e0303a; font-weight: 700; }
+.tabs { display: flex; gap: .25rem; }
+.tabs button { padding: .35rem .9rem; border-radius: 1rem; color: var(--dim); font-weight: 500; }
+.tabs button.on { background: #e9edf3; color: #0d1118; font-weight: 600; }
+.statpill { margin-left: auto; display: flex; align-items: center; gap: .45rem; height: 2.2rem; padding: 0 .5rem 0 .9rem; border-radius: 1.1rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+.statpill .k { color: var(--dim); font-weight: 500; }
+.statpill .sep { width: 1px; height: 1rem; background: var(--line2); margin: 0 .3rem; }
+
+/* panels and controls */
+.panel { background: var(--panel); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 1rem; min-height: 0; }
+h3.cap { font: 600 max(.85rem, var(--fs-min)) Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: .6rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: 0 1.3rem; border-radius: .5rem; font-weight: 600; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line2); transition: transform .08s, background .15s; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:hover:not(:disabled) { background: rgba(60, 70, 90, .9); }
+.btn.primary { background: #eef1f6; color: #0b0f16; box-shadow: none; }
+.btn.primary:hover:not(:disabled) { background: #fff; }
+.btn.team { background: var(--team); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.btn.team:hover:not(:disabled) { filter: brightness(1.12); background: var(--team); }
+.btn.wide { width: 100%; }
+.btn small { font-weight: 500; opacity: .7; }
+.seg { display: flex; border-radius: .5rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line2); }
+.seg button { flex: 1; padding: .55rem .2rem; white-space: nowrap; font-size: .88rem; font-weight: 500; color: var(--dim); border-left: 1px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: rgba(238,241,246,.14); color: #fff; box-shadow: inset 0 -2px 0 var(--good); }
+.pill { font: 600 max(.8rem, var(--fs-min)) Inter; padding: .15rem .55rem; border-radius: .7rem; background: rgba(255,255,255,.08); color: var(--dim); white-space: nowrap; }
+.pill.red { background: rgba(255,80,90,.16); color: #ff8790; }
+.pill.green { background: rgba(61,220,132,.14); color: var(--good); }
+.pill.gold { background: rgba(227,179,65,.16); color: var(--gold); }
+.bar { height: .45rem; border-radius: .25rem; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar > div { height: 100%; border-radius: .25rem; }
+.list .it { display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-radius: .45rem; margin-bottom: .3rem; background: rgba(255,255,255,.03); width: 100%; text-align: left; }
+.list .it.on { background: var(--sel); box-shadow: inset 0 0 0 1px var(--line2); }
+.list .it b { display: block; font-weight: 600; }
+.list .it small { color: var(--dim); font-size: .9rem; }
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+
+/* crests: a shield in the school's colours */
+.crest { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 2.1rem; clip-path: polygon(50% 0, 100% 15%, 100% 62%, 50% 100%, 0 62%, 0 15%); font: 700 .68rem Inter; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.4); letter-spacing: -.02em; }
+.crest.lg { width: 4.4rem; height: 4.9rem; font-size: 1.15rem; }
+.crest.xl { width: 6rem; height: 6.7rem; font-size: 1.6rem; }
+.crest.sm { width: 1.35rem; height: 1.5rem; font-size: .5rem; }
+
+/* title */
+.title { align-items: center; justify-content: center; gap: 1.6rem; }
+.title .logo { font-size: 5.5rem; line-height: .9; text-shadow: 0 .3rem 2rem rgba(0,0,0,.6); }
+.title .tag { color: var(--dim); font-size: 1.05rem; margin-top: -.8rem; }
+.title .menu { display: grid; gap: .6rem; width: 19rem; }
+.title .menu .btn { min-height: 3.2rem; }
+.title .foot { position: absolute; bottom: 1rem; color: var(--mute); font-size: max(.8rem, var(--fs-min)); }
+.title .foot .statsnote { margin-top: .15rem; text-align: center; opacity: .85; }
+/* (7 Oct, a phone on its side: the title's buttons, the backup note and the install note ran over the footer - it
+   scrolls instead, a smaller logo, the footer at the end) */
+@media (max-height: 500px) {
+  .screen.title { justify-content: flex-start; gap: .7rem; overflow-y: auto; }
+  .title .logo { font-size: 3.4rem; }
+  .title .tag { margin-top: -.5rem; font-size: .95rem; }
+  .title .menu .btn { min-height: 2.6rem; }
+  .title .foot { position: static; margin-top: auto; padding-top: .4rem; text-align: center; }
+}
+.loading { width: 19rem; }
+.loading .bar { height: .3rem; margin-top: .5rem; }
+.loading .bar > div { background: var(--good); transition: width .2s; }
+
+/* quick game setup */
+.setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: .9rem; flex: 1; min-height: 0; margin-top: .7rem; }
+.teamlist { display: flex; flex-direction: column; min-height: 0; }
+.teamlist .confs { display: flex; gap: .3rem; margin-bottom: .6rem; flex-wrap: wrap; }
+.teamlist .confs button { padding: .25rem .6rem; border-radius: .8rem; font-size: max(.85rem, var(--fs-min)); color: var(--dim); background: rgba(255,255,255,.05); }
+.teamlist .confs button.on { background: #e9edf3; color: #0d1118; font-weight: 600; }
+.teamlist .it .ovr { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.matchcard { display: flex; flex-direction: column; }
+.vs { display: flex; align-items: center; justify-content: space-between; margin: .4rem 0 .8rem; }
+.vs .t { text-align: center; width: 42%; }
+.vs .t .crest { margin-bottom: .4rem; }
+.vs .t b { display: block; font-size: 1.05rem; font-weight: 600; }
+.vs .t small { color: var(--dim); font-size: .9rem; }
+.vs .mid { text-align: center; color: var(--dim); font-size: .9rem; }
+.vs .mid b { display: block; font: 600 1.6rem Inter; color: #fff; }
+.vs .mid small.site { display: block; font-size: max(.75rem, var(--fs-min)); line-height: 1.25; margin-top: .15rem; }
+.cmp { display: grid; grid-template-columns: 1.8rem 1fr 4.9rem 1fr 1.8rem; align-items: center; gap: .45rem; font-size: .9rem; margin-bottom: .35rem; }
+.cmp .l { display: flex; justify-content: flex-end; }
+.cmp .lbl { text-align: center; color: var(--dim); }
+.cmp .r { text-align: right; }
+.opts { display: grid; gap: .6rem; }
+.opts .lbl { font-size: max(.85rem, var(--fs-min)); color: var(--dim); margin-bottom: .3rem; }
+.modewhy { font-size: .9rem; color: var(--dim); min-height: 2.4em; }
+.modetip { display: none; }
+
+/* the game */
+.game { position: fixed; inset: 0; background: #05070a; }
+.game canvas.field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; inset: 0; pointer-events: none; padding: max(.6rem, env(safe-area-inset-top)) max(2.6rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(2.6rem, env(safe-area-inset-left)); }
+.hud > * { pointer-events: auto; }
+.scorebug { position: absolute; top: max(.6rem, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; height: 2.5rem; border-radius: .45rem; overflow: hidden; background: rgba(8,10,14,.92); box-shadow: inset 0 0 0 1px var(--line2), 0 .4rem 1.4rem rgba(0,0,0,.4); font-weight: 600; z-index: 5; }
+.scorebug .tm { display: flex; align-items: center; gap: .5rem; padding: 0 .75rem; }
+.scorebug .tm .to { display: flex; gap: 2px; margin-top: 2px; }
+.scorebug .tm .to i { width: .5rem; height: .18rem; background: var(--gold); border-radius: 1px; }
+.scorebug .tm .to i.u { background: rgba(255,255,255,.2); }
+.scorebug .tm .nm { display: flex; flex-direction: column; line-height: 1.1; }
+.scorebug .pts { font: 700 1.4rem Inter; padding: 0 .75rem; display: flex; align-items: center; font-variant-numeric: tabular-nums; min-width: 2.8rem; justify-content: center; }
+.scorebug .ball { width: .45rem; height: .3rem; border-radius: 50%; background: #c98a4b; box-shadow: 0 0 0 1px #fff; }
+.scorebug .clk { display: flex; align-items: center; gap: .6rem; padding: 0 .9rem; }
+.scorebug .clk em { font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
+.scorebug .dd { padding: 0 .9rem; display: flex; align-items: center; border-left: 1px solid var(--line2); color: var(--dim); }
+.hudbtns { position: absolute; top: max(.6rem, env(safe-area-inset-top)); right: max(2.6rem, env(safe-area-inset-right)); display: flex; gap: .4rem; z-index: 6; }
+.hudbtns button, .iconbtn { height: 2.5rem; min-width: 2.5rem; padding: 0 .8rem; border-radius: .45rem; background: rgba(8,10,14,.8); box-shadow: inset 0 0 0 1px var(--line2); font-weight: 600; font-size: .9rem; }
+.hudbtns .sm { display: none; }
+.modechip { position: absolute; top: max(.6rem, env(safe-area-inset-top)); left: max(2.6rem, env(safe-area-inset-left)); height: 2.5rem; display: flex; align-items: center; gap: .5rem; padding: 0 .8rem; border-radius: .45rem; background: rgba(8,10,14,.8); box-shadow: inset 0 0 0 1px var(--line2); font-size: .9rem; z-index: 6; }
+/* (7 Oct, phones on their side: the scorebug in the middle and the buttons on the right ran into each other - the
+   scorebug goes to the left, the mode chip goes, the buttons take short names) */
+/* (and a laptop's width: with the Last play button the centred scorebug met the buttons at 1440) */
+@media (max-width: 1500px) {
+  .modechip { display: none; }
+  .scorebug { left: max(2.6rem, env(safe-area-inset-left)); transform: none; }
+}
+@media (max-height: 500px), (max-width: 900px) {
+  .modechip { display: none; }
+  .scorebug { left: max(.6rem, env(safe-area-inset-left)); transform: none; height: 2.2rem; font-size: max(.85rem, var(--fs-min)); }
+  .scorebug .pts { font-size: 1.15rem; min-width: 2.1rem; padding: 0 .5rem; }
+  .scorebug .tm { padding: 0 .5rem; gap: .35rem; }
+  .scorebug .clk, .scorebug .dd { padding: 0 .55rem; gap: .4rem; }
+  .hudbtns { right: max(.6rem, env(safe-area-inset-right)); gap: .3rem; }
+  .hudbtns button { height: 2.2rem; min-width: 2.2rem; padding: 0 .55rem; font-size: max(.8rem, var(--fs-min)); }
+  .hudbtns .lg { display: none; } .hudbtns .sm { display: inline; }
+}
+.callbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(.9rem, env(safe-area-inset-bottom)); padding: .55rem 1rem; border-radius: .45rem; background: rgba(8,10,14,.85); box-shadow: inset 0 0 0 1px var(--line2); font-size: .95rem; white-space: nowrap; }
+.callbar b { font-weight: 600; }
+.skip { position: absolute; right: max(2.6rem, env(safe-area-inset-right)); bottom: max(.9rem, env(safe-area-inset-bottom)); }
+.banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); min-width: 22rem; max-width: 70%; text-align: center; padding: 1rem 1.6rem 1.1rem; border-radius: .6rem; background: rgba(8,10,14,.88); box-shadow: inset 0 0 0 1px var(--line2), 0 1rem 3rem rgba(0,0,0,.5); animation: pop .22s ease-out; }
+.banner .top { font: 600 max(.8rem, var(--fs-min)) Inter; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.banner .big { font: 700 2.2rem Inter; letter-spacing: -.02em; margin: .15rem 0; }
+.banner .detail { color: #d6dbe4; font-size: .95rem; }
+.banner .spot { margin-top: .35rem; font-weight: 600; color: var(--gold); letter-spacing: .01em; }
+.banner.score { box-shadow: inset 0 0 0 2px var(--gold), 0 1rem 3rem rgba(0,0,0,.5); }
+.banner.score .big { color: var(--gold); }
+.banner.turnover .big { color: var(--bad); }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -46%) scale(.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.ticker { position: absolute; left: max(2.6rem, env(safe-area-inset-left)); bottom: max(.9rem, env(safe-area-inset-bottom)); width: 22rem; max-height: 40%; display: flex; flex-direction: column-reverse; gap: .25rem; overflow: hidden; mask-image: linear-gradient(0deg, #000 70%, transparent); -webkit-mask-image: linear-gradient(0deg, #000 70%, transparent); }
+.ticker div { padding: .4rem .65rem; border-radius: .4rem; background: rgba(8,10,14,.78); font-size: max(.85rem, var(--fs-min)); box-shadow: inset 0 0 0 1px var(--line); }
+.ticker div b { color: var(--gold); font-weight: 600; }
+.simming { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 24rem; text-align: center; }
+.simming .bar { margin-top: .8rem; height: .35rem; }
+.simming .bar > div { background: var(--good); transition: width .15s; }
+
+/* the play caller: over a darkened field */
+.caller { position: absolute; inset: 0; z-index: 4; background: linear-gradient(180deg, rgba(5,7,10,.55), rgba(5,7,10,.78)); padding: calc(max(.6rem, env(safe-area-inset-top)) + 3.1rem) max(2.6rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(2.6rem, env(safe-area-inset-left)); display: grid; grid-template-columns: 15.5rem minmax(0, 1fr) 16rem; grid-template-rows: minmax(0, 1fr); gap: .8rem; }
+.caller .sit .dd { font: 700 1.9rem Inter; letter-spacing: -.02em; line-height: 1.1; }
+.caller .sit .mini { position: relative; height: 2.6rem; border-radius: .35rem; margin: .7rem 0 .8rem; background: repeating-linear-gradient(90deg, #1c5f2e 0 10%, #206a34 10% 20%); box-shadow: inset 0 0 0 1px var(--line2); overflow: hidden; }
+.caller .sit .mini i { position: absolute; top: 0; bottom: 0; }
+.caller .sit table { width: 100%; border-collapse: collapse; }
+.caller .sit td { padding: .2rem 0; font-size: .9rem; }
+.caller .sit td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.grid { display: flex; flex-direction: column; min-height: 0; }
+.ftabs { display: flex; gap: .3rem; margin-bottom: .6rem; overflow-x: auto; scrollbar-width: none; flex: none; }
+.ftabs::-webkit-scrollbar { display: none; }
+.ftabs button { flex: none; padding: .35rem .75rem; border-radius: .9rem; font-size: .88rem; font-weight: 500; color: var(--dim); background: rgba(255,255,255,.05); white-space: nowrap; }
+.ftabs button.on { background: #e9edf3; color: #0d1118; font-weight: 600; }
+.ftabs button.st { color: var(--gold); }
+.ftabs button.st.on { background: var(--gold); color: #2a1d00; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); grid-auto-rows: max-content; gap: .55rem; overflow-y: auto; min-height: 0; padding: 2px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; align-content: start; }   /* (max-content rows: on a phone's short screen the rows were squeezed and the plays drawn in them cut off) */
+.pc { position: relative; display: flex; flex-direction: column; border-radius: .5rem; background: linear-gradient(170deg, #232a37, #141922); box-shadow: inset 0 0 0 1px var(--line2); overflow: hidden; text-align: left; padding: .35rem .35rem .5rem; }
+.pc .art { aspect-ratio: 54 / 30; display: flex; align-items: center; justify-content: center; }
+.pc .art svg { width: 100%; height: 100%; display: block; }
+.pc .nm { padding: .2rem .3rem 0; }
+.pc .nm b { display: block; font-size: .92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc .nm small { color: var(--dim); font-size: max(.8rem, var(--fs-min)); }
+.pc.on { box-shadow: inset 0 0 0 2px #fff; background: linear-gradient(170deg, #334055, #1b2230); }
+.pc.sug { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.pc.sug.on { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px var(--gold); }
+.pc .flag { position: absolute; top: .35rem; right: .35rem; padding: .05rem .4rem; border-radius: .5rem; background: var(--gold); color: #2a1d00; font: 700 max(.65rem, var(--fs-min)) Inter; letter-spacing: .05em; }
+.pc.text { justify-content: center; min-height: 6.4rem; padding: .8rem; }
+.pc.text b { font-size: 1.05rem; font-weight: 600; }
+.pc.text small { color: var(--dim); font-size: max(.82rem, var(--fs-min)); margin-top: .2rem; }
+.detail { display: flex; flex-direction: column; min-height: 0; }
+.detail .name { font: 600 1.25rem Inter; letter-spacing: -.01em; }
+.detail > * { flex: none; }
+.detail .desc { font-size: .88rem; color: #cfd5df; margin: .4rem 0 .7rem; line-height: 1.4; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.detail ul { list-style: none; margin: .2rem 0 .7rem; }
+.detail li { display: flex; gap: .5rem; font-size: .9rem; margin: .3rem 0; }
+.detail li::before { content: ''; flex: none; width: .4rem; height: .4rem; border-radius: 50%; background: var(--good); margin-top: .45rem; }
+.detail li.no::before { background: var(--bad); }
+.detail .grow { flex: 1 1 0; min-height: .3rem; }
+.detail .row2 { display: flex; gap: .45rem; margin-top: .45rem; }
+.callacts .cc-short { display: none; }
+/* (a phone's short screen: the call's panel scrolls, and Snap stays on screen at its foot) */
+.detail .callacts { position: sticky; bottom: 0; background: linear-gradient(180deg, rgba(14, 18, 26, 0), #0e121a .5rem); padding-top: .55rem; padding-bottom: .05rem; z-index: 1; }   /* (8 Oct, round-2 tester: the D-line row showed through Timeout - solid under the buttons) */
+@media (max-height: 500px) { .caller .detail { overflow-y: auto; scrollbar-width: none; } }
+.choices { position: absolute; inset: 0; display: grid; place-items: center; z-index: 4; background: linear-gradient(180deg, rgba(5,7,10,.55), rgba(5,7,10,.78)); }
+.choices .panel { width: min(46rem, 80%); }
+.choices .opts3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; margin-top: .8rem; }
+.choices .opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: .9rem 1rem; border-radius: .5rem; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line2); min-height: 5.4rem; }
+.choices .opt b { font-size: 1.05rem; font-weight: 600; }
+.choices .opt small { color: var(--dim); font-size: max(.85rem, var(--fs-min)); margin-top: .25rem; }
+.choices .opt.sug { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.choices .opt:hover { background: rgba(60,70,90,.9); }
+
+/* the pause menu and the final */
+.overlay { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(5,7,10,.72); }
+.overlay > .panel { width: min(26rem, 80%); display: grid; gap: .55rem; }
+.final { position: fixed; inset: 0; z-index: 7; background: rgba(5,7,10,.78); padding: max(.9rem, env(safe-area-inset-top)) max(3.2rem, env(safe-area-inset-right)) max(.9rem, env(safe-area-inset-bottom)) max(3.2rem, env(safe-area-inset-left)); }
+.final .result { display: flex; flex-direction: column; }
+.final .result .big { font: 700 2.4rem Inter; letter-spacing: -.03em; margin: .2rem 0 .6rem; }
+.final .scoreline { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; margin: .3rem 0; font-size: 1.05rem; }
+.final .scoreline .p { font: 700 1.6rem Inter; font-variant-numeric: tabular-nums; }
+.final .scoreline.win .nm { font-weight: 600; }
+.qtable, .stable { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.qtable th, .qtable td, .stable th, .stable td { padding: .32rem .3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.qtable th:first-child, .qtable td:first-child, .stable th:first-child, .stable td:first-child { text-align: left; }
+.qtable th, .stable th { color: var(--dim); font-weight: 500; font-size: max(.8rem, var(--fs-min)); border-bottom: 1px solid var(--line); }
+/* (8 Oct, the owner: the score by quarters was "crooked" - each column sized itself to its numbers, so a 10 made its
+   quarter wider than a 0. The team's column takes a fixed share and the quarters split the rest evenly) */
+.qtable { table-layout: fixed; }
+.qtable th:first-child, .qtable td:first-child { width: 30%; }
+.stable td { border-bottom: 1px solid rgba(255,255,255,.04); }
+.leaders .it { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0 .5rem; margin-bottom: .5rem; }
+.leaders .it .k { grid-row: span 2; color: var(--dim); font-size: max(.75rem, var(--fs-min)); letter-spacing: .06em; text-transform: uppercase; padding-top: .15rem; }
+.leaders .it b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leaders .it small { color: var(--dim); font-size: max(.85rem, var(--fs-min)); }
+
+/* phones held upright: ask for landscape */
+.rotate { display: none; }
+@media (orientation: portrait) and (max-width: 820px) {
+  .rotate { display: grid; position: fixed; inset: 0; z-index: 100; place-items: center; background: #05070a; text-align: center; padding: 2rem; }
+  .rotate b { display: block; font: 700 2rem 'Barlow Condensed'; margin-bottom: .5rem; }
+}
+/* short screens (a phone on its side): tighter */
+@media (max-height: 500px) {
+  .screen { padding-top: max(.5rem, env(safe-area-inset-top)); padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  .caller { grid-template-columns: 13.5rem minmax(0, 1fr) 14rem; }
+  .setup { margin-top: .4rem; gap: .7rem; }
+  .setup .panel { padding: .7rem .8rem; }
+  .matchcard .crest.lg { width: 2.8rem; height: 3.1rem; font-size: .8rem; }
+  .vs { margin: 0 0 .4rem; }
+  .vs .t b { font-size: .95rem; } .vs .mid b { font-size: 1.2rem; }
+  .cmp { margin-bottom: .15rem; font-size: max(.82rem, var(--fs-min)); }
+  .cmp .bar { height: .35rem; }
+  .modewhy { display: none; }
+  .detail .desc { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: .25rem 0 .4rem; font-size: max(.82rem, var(--fs-min)); }
+  .detail ul { margin: 0 0 .3rem; } .detail li { margin: .1rem 0; font-size: max(.82rem, var(--fs-min)); }
+  .caller .panel { padding: .7rem; }
+  .opts { gap: .4rem; }
+  .opts .lbl { margin-bottom: .15rem; font-size: max(.8rem, var(--fs-min)); }
+  .seg button { padding: .45rem .2rem; }
+  .btn { min-height: 2.5rem; }
+}
+/* wide screens (desktop): bigger play cards, the diagrams are the point */
+@media (min-width: 1200px) and (min-height: 600px) {
+  .cards { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .7rem; }
+  .pc .nm b { font-size: 1rem; }
+}
+
+/* ------------------------------------------------------------------ the season */
+.hub { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: .7rem; }
+.hubgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .95fr); grid-template-rows: minmax(0, 1fr); gap: .9rem; }
+.hub > .panel { min-height: 0; }
+.iconbtn { height: 2.2rem; padding: 0 .9rem; border-radius: .5rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line2); font-weight: 600; font-size: .9rem; }
+.tname { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tname .rk { font-size: max(.78rem, var(--fs-min)); color: var(--dim); font-weight: 600; }
+.rkn { width: 1.6rem; font-weight: 700; color: var(--dim); }
+tr.me td { color: #fff; font-weight: 600; background: rgba(255,255,255,.04); }
+.stable tr.click { cursor: pointer; }
+.stable tr.click:hover td { background: rgba(255,255,255,.05); }
+.sched td { padding: .5rem .4rem; }
+.lastgame { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .55rem .7rem; border-radius: .45rem; background: rgba(255,255,255,.04); text-align: left; }
+.lastgame > span { min-width: 0; }
+.lastgame > span:last-child { white-space: nowrap; flex: none; }   /* (8 Oct: "Box score" under Last game wrapped onto two lines) */
+.offernote { font-size: max(.85rem, var(--fs-min)); margin-top: .35rem; }
+.lastgame.recnudge { margin-top: .5rem; border: 1px solid rgba(255,107,119,.35); }
+/* (8 Oct, round-5 tester: recruiting news to answer - outbid, lost - had no sign outside the tab) */
+.navbadge { display: inline-block; min-width: 1.2rem; margin-left: .3rem; padding: 0 .3rem; border-radius: .6rem; background: var(--bad); color: #160406; font: 700 max(.72rem, var(--fs-min))/1.2rem Inter; text-align: center; vertical-align: 1px; }
+.scoregrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .55rem; align-content: start; min-height: 0; flex: 1; padding: 2px; }
+.scorecard { display: grid; gap: .25rem; padding: .6rem .75rem; border-radius: .5rem; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
+.scorecard:hover { background: rgba(255,255,255,.07); }
+.scorecard .row { display: flex; align-items: center; gap: .5rem; color: var(--dim); }
+.scorecard .row.win { color: #fff; font-weight: 600; }
+.scorecard .pts { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
+.scorecard small { font-size: max(.78rem, var(--fs-min)); }
+.scorecard.pending { opacity: .55; }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; min-height: 0; flex: 1; align-content: start; }
+.leadgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); grid-auto-rows: max-content; gap: .8rem; align-content: start; }   /* (max-content rows: in a short grid the rows were squeezed to 25-34 px and the lists printed over each other) */
+.lead { display: grid; grid-template-columns: 1rem auto minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding: .32rem 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+.lead b { display: block; font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lead small { display: block; color: var(--dim); font-size: max(.78rem, var(--fs-min)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lead .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.lead.me b { color: var(--gold); }
+/* (8 Oct, the owner: the post-game report's team stats were "scrunched relative to" the rest - the left column was a fixed
+   18rem and its numbers wrapped ("47 for / 282") beside a scoring column with room to spare. The columns share the width
+   more evenly now, and a stat's value stays on one line) */
+.boxview { display: grid; grid-template-columns: minmax(19rem, 1fr) minmax(0, 1.15fr) minmax(0, 1.05fr); grid-template-rows: minmax(0, 1fr); gap: .9rem; min-height: 0; height: 100%; }
+.boxview .result { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.boxview .result .stable td + td { white-space: nowrap; }
+@media (max-height: 500px) {
+  .hubgrid, .boxview { gap: .6rem; }
+  .boxview { grid-template-columns: 15rem minmax(0, 1.1fr) minmax(0, 1fr); }
+  .scoregrid { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+  .leadgrid { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+}
+
+/* ------------------------------------------------------------------ the career */
+.scrolltabs { overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; }
+.scrolltabs::-webkit-scrollbar { display: none; }
+.scrolltabs button { flex: none; }
+.errbar { margin-top: .5rem; padding: .45rem .8rem; border-radius: .45rem; background: rgba(255,80,90,.16); color: #ff9aa2; font-size: .88rem; cursor: pointer; position: relative; }
+input, select { font: inherit; color: var(--txt); background: rgba(255,255,255,.06); border: 1px solid var(--line2); border-radius: .4rem; padding: .4rem .55rem; min-height: 2.3rem; min-width: 0; }
+select option { background: #141922; }
+input:focus, select:focus { outline: 1px solid var(--blue); }
+/* (8 Oct, round-4 tester, keyboard only: where the focus is, plainly - inside a row that clips, the ring is drawn inside) */
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.seg button:focus-visible, .ftabs button:focus-visible, .tabs button:focus-visible, .scroll .it:focus-visible, .scorecard:focus-visible, .scroll button:focus-visible, .panel[tabindex="-1"]:focus-visible { outline-offset: -2px; }
+.panel[tabindex="-1"]:focus { outline: none; }
+/* How to play (ui/Help.tsx): over every screen, the game included */
+.overlay.helpov { position: fixed; z-index: 40; }
+.overlay > .panel.helpview { width: min(50rem, calc(100% - 2rem)); max-height: calc(100% - 1.2rem); display: flex; flex-direction: column; gap: 0; }
+.helphead { display: flex; align-items: center; gap: .7rem; margin-bottom: .5rem; }
+.helpbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: .3rem; }
+.helpbody section { margin-bottom: 1.1rem; }
+.helpbody p, .helpbody li { font-size: .9rem; line-height: 1.5; color: #cfd5df; margin: .3rem 0; }
+.helpbody ul { margin: .2rem 0 .3rem 1.2rem; }
+.helpbody b { color: var(--txt); }
+.gloss h4 { font-size: max(.78rem, var(--fs-min)); color: var(--gold); text-transform: uppercase; letter-spacing: .06em; margin: .7rem 0 .2rem; }
+.gloss dl > div { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr); gap: .7rem; padding: .28rem 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: .88rem; }
+.gloss dt { font-weight: 600; } .gloss dd { color: #cfd5df; line-height: 1.4; }
+.helplink { font-size: max(.78rem, var(--fs-min)); }
+.callhelp { text-align: right; margin-top: .1rem; }
+/* Recruiting: what the rows' numbers are; the sub-tabs wrap where there is room */
+.listlegend { font-size: max(.72rem, var(--fs-min)); color: var(--mute); margin: -.2rem 0 .35rem; line-height: 1.3; }
+/* the top bar on a narrow phone: "#3" and "?" (the tabs had to scroll for "Rank" and "Help") - .topbar for the weight
+   over the plain rules; a condition of its own, so the build does not pull the later 760px blocks up here */
+.helpbtn .short { display: none; }
+/* (8 Oct: with the full-screen button the bar crowded the Season tab at 844 too - the short forms on any phone on its side;
+   940px is a condition of its own, like 761 was) */
+@media (max-width: 940px) { .topbar .statpill .rkw { display: none; } .topbar .helpbtn .long { display: none; } .topbar .helpbtn .short { display: inline; } .topbar .iconbtn { padding: 0 .55rem; min-width: 2.3rem; } }
+@media (min-width: 1100px) { .ftabs.rectabs { flex-wrap: wrap; row-gap: .35rem; } }
+/* Season > History: a year a row, opening to its games and its class */
+.histyear { border-bottom: 1px solid var(--line); }
+.histrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .9rem; width: 100%; padding: .55rem .35rem; text-align: left; border-radius: .4rem; }
+.histrow:hover { background: rgba(255,255,255,.04); }
+.histyear.open > .histrow { background: rgba(255,255,255,.05); }
+.histrow .hy { font-size: 1.05rem; min-width: 3rem; }
+.histrow .hrec { min-width: 7.5rem; font-weight: 600; }
+.histrow .hrank { min-width: 4.5rem; font-weight: 600; }
+.histrow .hpost { flex: 1 1 10rem; min-width: 0; font-size: max(.85rem, var(--fs-min)); }
+.histrow .pill { font-size: max(.72rem, var(--fs-min)); }
+.histrow .hmore { margin-left: auto; font-size: max(.8rem, var(--fs-min)); }
+.histbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .4rem 1.4rem; padding: .3rem .35rem .9rem; align-items: start; }
+.histbody .sched td { padding: .32rem .3rem; }
+.filters { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: .35rem; margin-bottom: .5rem; }
+/* (8 Oct, round-2 tester: at 1440 the prospect filters were cut - "All positio" - and the fifth went to a row of its own:
+   each as wide as its words, the search taking what is left, onto a second row before anything is cut) */
+@media (min-height: 501px) {
+  /* (8 Oct, round-5 tester: at 1280 x 720 the final's panels began 12 px from the top, the game's bar faded through behind
+     them - they start under the bar) */
+  .final { padding-top: max(3.7rem, env(safe-area-inset-top)); padding-bottom: max(1.2rem, env(safe-area-inset-bottom)); }
+  .filters.compact { display: flex; flex-wrap: wrap; }
+  .filters.compact > input { flex: 1 1 8rem; }
+  .filters.compact > select { flex: 0 1 auto; }
+}
+.rtop { display: flex; gap: .8rem; align-items: center; margin-bottom: .4rem; }
+.ovr { margin-left: auto; text-align: center; padding: .35rem .7rem; border-radius: .45rem; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line2); }
+.ovr b { display: block; font: 700 1.6rem Inter; line-height: 1; }
+.ovr small { font-size: max(.72rem, var(--fs-min)); color: var(--dim); }
+.rat { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem 1rem; margin: .5rem 0; }
+.rat > div { display: grid; grid-template-columns: 6.6rem 1fr 2.2rem; align-items: center; gap: .45rem; font-size: max(.85rem, var(--fs-min)); }
+.rat .n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stars { color: var(--gold); letter-spacing: 1px; font-size: max(.85rem, var(--fs-min)); }
+.stars .mute { color: rgba(255,255,255,.15); }
+.race-row { display: grid; grid-template-columns: auto 7rem 1fr 2.6rem; align-items: center; gap: .5rem; margin: .3rem 0; font-size: .88rem; }
+.race-row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race-row .n { text-align: right; font-weight: 600; }
+/* (a school's NIL offer beside its share: the row grows a column) */
+.race-row.money { grid-template-columns: auto minmax(3rem, 6rem) minmax(3rem, 1fr) 2.6rem 4rem; }   /* (8 Oct: at 844 the bars were a few px wide - the name gives way first) */
+.race-row.money1 { grid-template-columns: auto 7rem 1fr 4.4rem; }
+.race-row .n.amt { color: var(--gold); font-variant-numeric: tabular-nums; }
+.it small.racemoney { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kv { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .3rem 0; border-bottom: 1px solid rgba(255,255,255,.04); font-size: .9rem; }
+.kv > span:first-child { color: var(--dim); }
+.offerbox { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; padding: .6rem; border-radius: .5rem; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--line); }
+/* (the money field and its buttons fit any column: the field takes what is left) */
+.amtrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .35rem; align-items: center; }
+.amtrow .btn { min-height: 2.4rem; padding: 0 .75rem; }
+.amtrow input { width: 100%; text-align: center; font-weight: 600; }
+.offerbox .seg button { flex: 1 0 auto; padding: .45rem .4rem; }   /* (as wide as its words, and onto a second row before they touch) */
+.offeracts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.offeracts .btn { flex: 1 1 auto; padding: 0 .8rem; }
+.tokens { margin: .7rem 0; }
+.tokrow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.tokrow select { font-size: max(.8rem, var(--fs-min)); padding: .3rem; }
+.coachcard { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.coachr { display: flex; gap: .8rem; flex-wrap: wrap; font-size: max(.82rem, var(--fs-min)); color: var(--dim); margin-top: .2rem; }
+.coachr b { color: var(--txt); }
+.list .it.coachit { display: block; }
+.linkbtn { color: var(--blue); font-size: max(.85rem, var(--fs-min)); font-weight: 600; padding: .15rem 0; }
+.linkbtn:disabled { color: var(--mute); }
+.starter { display: inline-block; width: .4rem; height: .4rem; border-radius: 50%; background: var(--good); margin-right: .45rem; vertical-align: middle; }
+.roster td { padding: .4rem .3rem; }
+.list .it small { display: block; }
+@media (max-height: 500px) {
+  .filters { grid-template-columns: 1fr 1fr; }
+  .rat { grid-template-columns: 1fr; }
+  .tokrow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* narrow screens (a phone on its side): a tighter top bar */
+.statpill { white-space: nowrap; flex: none; }
+@media (max-width: 1000px) {
+  .topbar { gap: .6rem; }
+  .topbar .logo { font-size: 1.25rem; }
+  .tabs button { padding: .3rem .6rem; font-size: .88rem; }
+  .statpill .wide-only { display: none; }
+  .iconbtn { padding: 0 .6rem; }
+}
+
+.installbar { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.installbar .btn { min-height: 2.4rem; }
+.backup { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem; margin-top: .2rem; }
+.backup .linkbtn { cursor: pointer; white-space: nowrap; }
+
+/* the week */
+.slider { margin: .55rem 0; display: grid; gap: .2rem; font-size: .9rem; }
+.slider input[type=range] { width: 100%; accent-color: var(--good); padding: 0; min-height: 1.6rem; background: none; border: 0; }
+.slider small { font-size: max(.78rem, var(--fs-min)); }
+.focusrow { display: grid; grid-template-columns: minmax(0, 1fr) 2.2rem auto 2.2rem 3rem; align-items: center; gap: .45rem; padding: .35rem 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+.focusrow b { display: block; font-weight: 600; font-size: .92rem; }
+.focusrow small { font-size: max(.78rem, var(--fs-min)); }
+.focusrow .btn { min-height: 2rem; padding: 0; }
+.focusrow .eff { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dots { display: flex; gap: 3px; }
+.dots i { width: .6rem; height: .6rem; border-radius: 50%; background: rgba(255,255,255,.1); cursor: pointer; }
+.dots i.on { background: var(--gold); }
+/* the momentum meter on the scorebug */
+.mombar { position: absolute; left: 0; right: 0; bottom: 0; height: .22rem; display: flex; }
+.mombar > div { flex: 1; position: relative; background: rgba(255,255,255,.08); overflow: hidden; }
+.mombar > div > i { position: absolute; top: 0; bottom: 0; transition: width .4s ease; }
+.mombar > div:first-child > i { right: 0; }
+.mombar > div:last-child > i { left: 0; }
+@media (max-height: 500px) { .dots i { width: .45rem; height: .45rem; } .focusrow { grid-template-columns: minmax(0, 1fr) 1.8rem auto 1.8rem 2.6rem; padding: .2rem 0; } }
+
+/* the depth chart */
+.btn.mini { min-height: 1.8rem; width: 2rem; padding: 0; font-size: max(.75rem, var(--fs-min)); margin-left: .2rem; }
+
+/* the momentum meter, under the scorebug */
+.momentum { position: absolute; top: calc(max(.6rem, env(safe-area-inset-top)) + 2.85rem); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto 13rem auto; grid-template-rows: auto auto; align-items: center; column-gap: .45rem; padding: .3rem .7rem .25rem; border-radius: .45rem; background: rgba(8,10,14,.82); box-shadow: inset 0 0 0 1px var(--line2); z-index: 5; font-size: max(.78rem, var(--fs-min)); font-weight: 600; }
+.momentum .ab { color: var(--dim); }
+.momentum .track { position: relative; height: .55rem; border-radius: .3rem; background: rgba(255,255,255,.09); overflow: hidden; }
+.momentum .track .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.45); z-index: 1; }
+.momentum .track .fill { position: absolute; top: 0; bottom: 0; transition: width .5s ease, left .5s ease, right .5s ease; box-shadow: 0 0 .5rem rgba(255,255,255,.25); }
+.momentum .lbl { grid-column: 1 / -1; text-align: center; font-size: max(.68rem, var(--fs-min)); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-top: .1rem; }
+.momentum .lbl b { color: var(--gold); }
+/* simming: the plays one at a time in the middle */
+.simfeed { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(44rem, 92%); padding: .9rem 1.1rem; z-index: 6; }
+.simfeed .head, .playsbox .head { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.simfeed .head .seg { margin-left: auto; }
+.simfeed .bar { margin: .55rem 0 .5rem; height: .3rem; }
+.simfeed .bar > div { background: var(--good); transition: width .3s; }
+.simfeed .feed { display: flex; flex-direction: column; gap: .3rem; }
+.simfeed .fe, .playlist .pl { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .35rem .5rem; border-radius: .35rem; color: var(--dim); font-size: .92rem; }
+.simfeed .fe.now { color: #fff; font-size: 1.2rem; background: rgba(255,255,255,.06); padding: .6rem .6rem; animation: feedin .35s ease; }
+.simfeed .fe.big .txt, .playlist .pl.big .txt { color: var(--gold); font-weight: 600; }
+.simfeed .fe.mo .txt { color: var(--good); font-weight: 600; letter-spacing: .04em; }
+.simfeed .when, .playlist .when { font-size: max(.78rem, var(--fs-min)); color: var(--dim); font-variant-numeric: tabular-nums; }
+@keyframes feedin { from { opacity: 0; transform: translateY(-.4rem); } to { opacity: 1; transform: none; } }
+.playsbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(48rem, 94%); max-height: 78%; display: flex; flex-direction: column; z-index: 7; padding: .9rem 1.1rem; }
+.playlist { overflow-y: auto; margin-top: .6rem; display: flex; flex-direction: column; gap: .15rem; }
+.playlist .pl { color: #d6dbe4; border-bottom: 1px solid rgba(255,255,255,.04); }
+.btn.mini.wide-btn { width: auto; padding: 0 .7rem; }
+@media (max-width: 1500px) { .hud > .momentum { left: max(2.6rem, env(safe-area-inset-left)); transform: none; } }   /* (under the scorebug, which moves left - see .modechip; .hud > because the build merges this into the earlier 1500px block, ahead of .momentum) */
+@media (max-height: 500px) { .hud > .momentum { top: calc(max(.4rem, env(safe-area-inset-top)) + 2.7rem); grid-template-columns: auto 9rem auto; left: max(.6rem, env(safe-area-inset-left)); transform: none; } .simfeed .fe.now { font-size: 1.05rem; } }
+
+/* the head coach's settings */
+.stylerow { display: grid; gap: .2rem; margin: .35rem 0; }
+.stylerow .lbl { font-size: max(.78rem, var(--fs-min)); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.stylerow .seg button { font-size: max(.78rem, var(--fs-min)); padding: 0 .35rem; }
+
+/* the game plan before kickoff */
+.pregame { width: min(40rem, 94%); max-height: 88%; overflow-y: auto; }
+/* (7 Oct, phones on their side: a popup taller than the screen scrolls, and its buttons stay on screen at the bottom) */
+.stickyacts.col { display: grid; }
+/* (and it covers the panel's bottom padding, where the rows showed through under it, solid from half a line down) */
+.stickyacts { position: sticky; bottom: -1rem; display: flex; gap: .5rem; margin: .8rem 0 -1rem; padding: .5rem 0 1rem; background: linear-gradient(180deg, rgba(14, 18, 26, 0), #0e121a .5rem); z-index: 1; }
+
+/* the drive chart (simming), the pause button, the replay buttons */
+.drivechart { margin: .2rem 0 .55rem; }
+.drivechart svg { width: 100%; height: 6.2rem; display: block; border-radius: .35rem; box-shadow: inset 0 0 0 1px var(--line2); }
+.drivechart .dcap { display: flex; gap: .8rem; flex-wrap: wrap; align-items: baseline; font-size: max(.82rem, var(--fs-min)); margin-top: .3rem; }
+.pausebtn { min-width: 6.5rem; }
+.btn.replay { white-space: nowrap; color: var(--gold); }
+@media (max-height: 500px) { .drivechart svg { height: 4.4rem; } }
+
+/* practice owed, in the game-plan popup */
+.practiceowed { margin-top: .8rem; padding: .6rem .7rem; border-radius: .45rem; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--line2); }
+
+/* overall and potential */
+.ovrpot { margin-left: auto; display: flex; gap: .35rem; }
+.ovrpot .ovr { margin-left: 0; }
+.ovr.pot { background: rgba(212,175,55,.1); box-shadow: inset 0 0 0 1px rgba(212,175,55,.45); }
+.ovr.pot b { color: var(--gold); }
+.ovrpill { display: inline-block; margin-left: .35rem; padding: 0 .35rem; border-radius: .3rem; background: rgba(255,255,255,.06); font-size: max(.78rem, var(--fs-min)); font-weight: 700; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.ovrpill i { font-style: normal; color: var(--dim); margin: 0 .15rem; }
+.potcell { color: var(--gold); font-weight: 600; }
+
+/* the drive chart: the newest play grows from where it started, the ball slides */
+.drivechart .grow { transform-box: fill-box; transform-origin: left center; animation: dgrow .45s ease-out both; }
+.drivechart .grow.back { transform-origin: right center; }
+.drivechart .dball { transition: transform .45s ease-out; }
+@keyframes dgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* the feed scrolls back through the whole game (newest at the top) */
+.simfeed .feed { max-height: min(17rem, 34vh); overflow-y: auto; padding-right: .2rem; }
+@media (max-height: 500px) { .simfeed .feed { max-height: 28vh; } }
+
+/* the matchup on the home screen */
+.matchup { margin-top: .6rem; display: flex; flex-direction: column; gap: .3rem; min-height: 0; }
+.matchup .mhead { display: flex; align-items: center; gap: .4rem; }
+.matchup .mhead h3 { flex: 1; }
+.matchup .mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; align-items: center; font-size: max(.82rem, var(--fs-min)); padding: .25rem .4rem; border-radius: .35rem; background: rgba(255,255,255,.03); }
+.matchup .mname { color: #d6dbe4; }
+.matchup .mnums { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.matchup .pill.red { background: rgba(224,86,91,.18); color: #ff9da0; }
+.matchup .mfocus { margin-top: .3rem; padding: .45rem .5rem; border-radius: .4rem; box-shadow: inset 0 0 0 1px var(--line2); }
+.matchup .mfgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-top: .3rem; }
+.matchup .mfu { display: grid; justify-items: center; gap: .1rem; text-align: center; }
+.matchup .mfu > div { display: flex; align-items: center; gap: .15rem; }
+.matchup .mfu .btn.mini { width: 1.4rem; min-height: 1.4rem; margin: 0; }
+.matchup .mfu small { font-size: max(.66rem, var(--fs-min)); }
+/* a team: scouting the opponent, or your own */
+.teamview { width: min(58rem, 96%); max-height: 90%; display: flex; flex-direction: column; }
+.teamview .tvhead { display: flex; align-items: center; gap: .7rem; margin-bottom: .5rem; }
+.teamview .tvunits { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; margin-bottom: .3rem; }
+.teamview .tvunits > div { text-align: center; padding: .3rem; border-radius: .35rem; background: rgba(255,255,255,.05); }
+.teamview .tvunits b { display: block; font-size: 1.05rem; }
+.teamview .tvunits small { color: var(--dim); font-size: max(.7rem, var(--fs-min)); }
+
+/* scheduling */
+.scheduling .slot { display: flex; align-items: center; gap: .6rem; padding: .45rem .55rem; border-radius: .4rem; background: rgba(255,255,255,.04); margin-bottom: .3rem; font-size: .9rem; }
+.scheduling .slot .dim { margin-left: auto; font-size: max(.8rem, var(--fs-min)); }
+.scheduling .slot.fixed { opacity: .8; }
+.scheduling .slot.open { border: 1px dashed var(--line2); background: none; }
+
+/* the recruiting news */
+.newsrow { display: grid !important; grid-template-columns: 7.5rem auto minmax(0, 1fr); gap: .5rem; align-items: center; text-align: left; }
+.newsrow .when { font-size: max(.74rem, var(--fs-min)); }
+.newsrow .txt { font-size: .88rem; }
+.pill.red { background: rgba(224,86,91,.18); color: #ff9da0; }
+
+/* the injury report (Roster) */
+.injuryreport { margin: 0 0 .7rem; padding: .5rem .6rem; border: 1px solid rgba(224,86,91,.35); border-radius: .5rem; background: rgba(224,86,91,.06); }
+.injuryreport .kv { font-size: max(.86rem, var(--fs-min)); cursor: pointer; }
+
+/* the retention bar (Roster) */
+.retainbar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 0 .6rem; padding: .5rem .6rem; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: .5rem; }
+
+/* who left you, the rooms running short */
+.leftlist { margin-top: .8rem; flex: 1 1 auto; min-height: 9rem; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.leftlist .col { display: flex; flex-direction: column; min-height: 0; padding: .45rem .55rem; border: 1px solid rgba(255,255,255,.1); border-radius: .5rem; }
+.leftlist .scroll { flex: 1; min-height: 0; overflow-y: auto; max-height: 40vh; }
+.leftlist .row { font-size: max(.82rem, var(--fs-min)); padding: .14rem 0; line-height: 1.3; }
+@media (max-width: 700px) { .leftlist { grid-template-columns: 1fr; } }
+.shortrooms { margin: .6rem 0; padding: .5rem .6rem; border: 1px solid rgba(224,86,91,.45); border-radius: .5rem; background: rgba(224,86,91,.08); font-size: .88rem; }
+
+/* a team's page (Top 25, standings, leaders, scouting): schedule and results, team stats, top players, roster */
+.overlay > .panel.teamview { width: min(58rem, 96%); }
+.teamview .tvpanes { margin: .2rem 0 .4rem; }
+.teamview .tvbody { flex: 1 1 auto; min-height: 0; max-height: 52vh; }
+.teamview .tvopp { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; max-width: 100%; }
+.teamview .tvopp .tname { min-width: 0; }
+.teamview .tvsched .tvbox { font-size: max(.72rem, var(--fs-min)); margin-left: .15rem; }
+.teamview .tvstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .4rem 1.4rem; align-items: start; }
+.teamview .tvleaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .3rem 1.4rem; align-content: start; }
+.teamview .tvleaders .lead { grid-template-columns: 1rem minmax(0, 1fr) auto; }
+.tvboxscore { z-index: 9; }
+.lead.click { cursor: pointer; }
+.lead.click:hover { background: rgba(255,255,255,.04); }
+@media (max-height: 500px) {
+  .overlay > .panel.teamview { max-height: 96%; overflow-y: auto; padding: .6rem .7rem; gap: .3rem; }
+  .teamview .tvbody { max-height: none; overflow: visible; }
+  .teamview .tvhead { margin-bottom: .1rem; }
+  .teamview .tvhead .btn { min-height: 2.2rem; }
+}
+
+/* the replay controls (GameScreen ReplayControls): a dock along the bottom while a play is watched again */
+.game canvas.field.replaying { touch-action: none; cursor: grab; }
+.game canvas.field.replaying:active { cursor: grabbing; }
+.replaydock { --rp-thumb: 1.15rem; position: absolute; left: max(2.6rem, env(safe-area-inset-left)); right: max(2.6rem, env(safe-area-inset-right)); bottom: max(.6rem, env(safe-area-inset-bottom)); z-index: 7; display: flex; flex-direction: column; gap: .4rem; padding: .55rem .75rem .6rem; border-radius: .6rem; background: rgba(8,10,14,.86); box-shadow: inset 0 0 0 1px var(--line2), 0 .6rem 2rem rgba(0,0,0,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.replaydock .rp-top { display: flex; align-items: center; gap: .6rem; min-width: 0; font-size: .88rem; }
+.replaydock .rp-tag { flex: none; font: 700 max(.72rem, var(--fs-min)) Inter; letter-spacing: .12em; text-transform: uppercase; padding: .15rem .45rem; border-radius: .3rem; background: #e0303a; color: #fff; }
+.replaydock .rp-call { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replaydock .rp-call b { font-weight: 600; }
+.replaydock .rp-phase { margin-left: auto; flex: none; font-size: max(.8rem, var(--fs-min)); font-variant-numeric: tabular-nums; }
+.replaydock .rp-row { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.replaydock .rp-b { flex: none; height: 2.3rem; min-width: 2.3rem; padding: 0 .55rem; border-radius: .45rem; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line2); font-weight: 600; font-size: .95rem; line-height: 1; }
+.replaydock .rp-b:hover { background: rgba(60, 70, 90, .9); }
+.replaydock .rp-play { min-width: 3rem; background: #eef1f6; color: #0b0f16; box-shadow: none; }
+.replaydock .rp-play:hover { background: #fff; }
+.replaydock .rp-time { flex: none; min-width: 3.2rem; text-align: right; font-size: max(.85rem, var(--fs-min)); }
+.replaydock .rp-time.dim { text-align: left; min-width: 3.6rem; }
+.replaydock .rp-track { position: relative; flex: 1; min-width: 6rem; height: 2.3rem; display: flex; align-items: center; }
+.replaydock .rp-track input { -webkit-appearance: none; appearance: none; width: 100%; height: 2.3rem; margin: 0; background: transparent; cursor: pointer; touch-action: none; position: relative; z-index: 1; }
+.replaydock .rp-track input::-webkit-slider-runnable-track { height: .4rem; border-radius: .2rem; background: rgba(255,255,255,.22); }
+.replaydock .rp-track input::-moz-range-track { height: .4rem; border-radius: .2rem; background: rgba(255,255,255,.22); }
+.replaydock .rp-track input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--rp-thumb); height: var(--rp-thumb); margin-top: calc((.4rem - var(--rp-thumb)) / 2); border-radius: 50%; background: #fff; box-shadow: 0 0 0 .2rem rgba(224,48,58,.85); }
+.replaydock .rp-track input::-moz-range-thumb { width: var(--rp-thumb); height: var(--rp-thumb); border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .2rem rgba(224,48,58,.85); }
+.replaydock .rp-mark { position: absolute; top: 50%; width: 2px; height: 1.1rem; margin: -.55rem 0 0 -1px; background: var(--gold); border-radius: 1px; pointer-events: none; z-index: 0; }
+.replaydock .rp-mark.wh { background: var(--bad); }
+.replaydock .rp-seg { flex: none; }
+.replaydock .rp-seg button { flex: none; padding: .45rem .6rem; font-size: max(.82rem, var(--fs-min)); }
+.replaydock .rp-hint { flex: 1; min-width: 0; font-size: max(.78rem, var(--fs-min)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replaydock .rp-reset { font-size: max(.82rem, var(--fs-min)); margin-right: auto; }
+.replaydock .rp-done { flex: none; min-height: 2.3rem; margin-left: auto; padding: 0 1.2rem; }
+/* (8 Oct: the controls folded away - a small strip in the corner keeps play/pause, Controls and Done) */
+.replaydock .rp-hide { flex: none; height: 1.9rem; font-size: max(.8rem, var(--fs-min)); padding: 0 .6rem; }
+.replaymini { position: absolute; left: max(.6rem, env(safe-area-inset-left)); bottom: max(.5rem, env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: .4rem; padding: .3rem .35rem .3rem .5rem; border-radius: .6rem; background: rgba(8,10,14,.72); box-shadow: inset 0 0 0 1px var(--line2); }
+.replaymini .rp-tag { flex: none; font: 700 max(.7rem, var(--fs-min)) Inter; letter-spacing: .12em; text-transform: uppercase; padding: .15rem .45rem; border-radius: .3rem; background: #e0303a; color: #fff; }
+.replaymini .rp-b { height: 2.3rem; min-width: 2.3rem; padding: 0 .6rem; border-radius: .45rem; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line2); font-weight: 600; font-size: .9rem; }
+.replaymini .rp-play { background: #eef1f6; color: #0b0f16; box-shadow: none; }
+.replaymini .rp-done { min-height: 2.3rem; padding: 0 1rem; }
+@media (max-height: 500px), (max-width: 760px) {
+  .replaydock { left: max(.6rem, env(safe-area-inset-left)); right: max(.6rem, env(safe-area-inset-right)); bottom: max(.35rem, env(safe-area-inset-bottom)); padding: .4rem .5rem .45rem; gap: .3rem; }
+  .replaydock .rp-hint { display: none; }
+  .replaydock .rp-phase { display: none; }
+  .replaydock .rp-row { flex-wrap: wrap; }
+  .replaydock .rp-seg button { padding: .4rem .45rem; }
+}
+
+/* the Heisman card: its candidates in columns, so the card stays short above the leaders */
+.heisgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); column-gap: 1.4rem; }
+
+/* this year's budget on the offseason card: one column, as tall as it is (it borrowed .leftlist's two-column grid and spilled) */
+.budgetreport { margin-top: .6rem; padding: .45rem .6rem; border: 1px solid rgba(255,255,255,.1); border-radius: .5rem; flex: 0 0 auto; }
+.budgetreport .kv { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; padding: .16rem 0; font-size: .88rem; }
+.budgetreport .kv small { font-size: max(.74rem, var(--fs-min)); }
+
+/* the Home card scrolls when its content is taller than the screen (the offseason's budget, warnings and lists; a phone held sideways) */
+.panel.matchcard { overflow-y: auto; min-height: 0; container-type: inline-size; }
+/* (7 Oct, the owner on a phone: "they can't see where to start the game" - the Play button sat at the foot of a card
+   that scrolls. It stays on screen at the bottom now, and on a short screen without the mode's explanation) */
+/* (7 Oct, the phone tester: the rows bled through its fade and showed under it in the card's padding - solid from half a
+   line down, and it covers the padding) */
+.panel.matchcard > .opts { position: sticky; bottom: -1rem; z-index: 2; margin-bottom: -1rem; padding-bottom: 1rem; background: linear-gradient(180deg, rgba(14, 18, 26, 0), #0e121a .5rem); }
+@media (max-height: 500px) { .panel.matchcard > .opts .lbl, .panel.matchcard > .opts > div > .dim { display: none; } }
+/* (and the matchup's rows, in a narrow card: the row's name on its own line, not one word a line beside the numbers) */
+@container (max-width: 32rem) {
+  .matchup .mrow { grid-template-columns: minmax(0, 1fr) auto; row-gap: .1rem; }
+  .matchup .mname { grid-column: 1 / -1; font-size: max(.78rem, var(--fs-min)); color: var(--dim); }
+  /* (8 Oct: at 667 the practice gain ran under the verdict - it takes a line of its own when it must) */
+  .matchup .mnums { white-space: normal; }
+  .matchup .mnums > span:last-child { white-space: nowrap; }
+}
+/* (the card's sections keep their height and the card scrolls; the matchup squashed and spilled over the play bar) */
+.panel.matchcard > * { flex-shrink: 0; }
+/* (7 Oct: a scrolling column squeezed its toggles to nothing when it ran out of room - the Auto manage switch vanished) */
+.panel.scroll > * { flex-shrink: 0; }
+/* a new release is ready (ui/Update.tsx) */
+.backupnote { font-size: max(.8rem, var(--fs-min)); color: var(--dim); text-align: center; max-width: 24rem; margin: .3rem auto 0; line-height: 1.4; }
+.backupnote.stale { color: var(--gold); }
+.iosnote { font-size: max(.82rem, var(--fs-min)); color: var(--dim); max-width: 26rem; line-height: 1.45; text-align: center; padding: .5rem .7rem; border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line2); background: rgba(8, 10, 14, .6); }
+.iosnote b { color: var(--txt); }
+.teamlink { font: inherit; color: inherit; text-align: left; padding: 0; background: none; cursor: pointer; }
+.teamlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.updatebar { position: fixed; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: .8rem; padding: .55rem .6rem .55rem 1rem; border-radius: var(--radius); background: rgba(14, 18, 26, .96); box-shadow: inset 0 0 0 1px var(--good), 0 6px 24px rgba(0, 0, 0, .5); font-weight: 500; white-space: nowrap; }
+.autobox { display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; margin: .4rem 0 .5rem; border: 1px solid var(--line2); border-radius: var(--radius); cursor: pointer; }
+.autobox[data-on='1'] { border-color: var(--good); background: rgba(61, 220, 132, .1); }
+.autobox input { width: 1.2rem; height: 1.2rem; accent-color: var(--good); flex-shrink: 0; margin: 0; }
+.autobox .dim { font-size: max(.82rem, var(--fs-min)); }
+
+/* ------------------------------------------------------------------ 7 Oct, fixer 1: the phone tester's findings */
+/* a row that scrolls sideways fades at the edge where there is more (useScrollCue, ui/common.tsx) */
+[data-more='r'] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent); }
+[data-more='l'] { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 2.4rem), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 2.4rem), transparent); }
+[data-more='lr'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.4rem, #000 calc(100% - 2.4rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 2.4rem, #000 calc(100% - 2.4rem), transparent); }
+/* the budget in the top bar: a tap explains it */
+.statbtn { display: inline-flex; align-items: baseline; gap: .3rem; padding: .25rem 0; font-weight: 600; }
+.statbtn .k { text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
+/* (9 Oct) a money row that opens its breakdown: Next year's room */
+.kvbtn { width: 100%; text-align: left; padding: .45rem 0; }
+.kvbtn > span:first-child { text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
+.kvbtn:hover > span:first-child, .kvbtn:focus-visible > span:first-child { color: var(--txt); }
+/* a long step: a bar that moves on its own (a transform runs while the page is busy) */
+.busybar { height: .3rem; margin-top: .6rem; border-radius: .2rem; overflow: hidden; background: rgba(255,255,255,.08); }
+.busybar i { display: block; width: 35%; height: 100%; border-radius: .2rem; background: var(--good); animation: busy 1.1s ease-in-out infinite; }
+@keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+/* the final's result, at the head of its column */
+.verdict { font: 700 2rem Inter; letter-spacing: -.03em; margin: -.2rem 0 .3rem; }
+/* records do not break ("5-" over "0") */
+.stable.tight td { white-space: nowrap; }
+/* a prospect's actions, under his name */
+.pacts { display: grid; gap: .45rem; margin: .5rem 0 .7rem; }
+/* small buttons that are still buttons (Staff) */
+.btn.sm { min-height: 2.3rem; padding: 0 .8rem; font-size: max(.84rem, var(--fs-min)); }
+.btn.sm.danger { color: var(--bad); }
+.actrow { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .4rem; }
+/* the matchup's practice focus in a narrow card: four units a row (three in the narrowest), the buttons apart - each "+"
+   lay 12 px over the next unit's "-" and took a point from the wrong unit */
+@container (max-width: 26rem) {
+  .matchup .mfgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .5rem; }
+  .matchup .mfu .btn.mini { width: 1.6rem; min-height: 1.6rem; }
+  .matchup .mfu small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@container (max-width: 17.5rem) { .matchup .mfgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* the play modes in a narrow card: two rows, not past its edge */
+@container (max-width: 19rem) {
+  .panel.matchcard > .opts .seg { flex-wrap: wrap; }
+  .panel.matchcard > .opts .seg button { flex: 1 0 30%; border-top: 1px solid var(--line); }
+}
+/* a phone on its side, a short screen */
+@media (max-height: 500px) {
+  .leaderscol { overflow-y: auto; scrollbar-width: thin; }
+  .leaderscol > * { flex-shrink: 0; }
+  .leaderscol > .leadgrid { flex: none; overflow: visible; }
+  /* the prospect filters in one row that scrolls, not three rows that left two prospects on screen */
+  .filters.compact { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: .3rem; }
+  .filters.compact::-webkit-scrollbar { display: none; }
+  .filters.compact > * { flex: none; min-height: 2.1rem; font-size: max(.82rem, var(--fs-min)); padding: .25rem .4rem; }
+  .filters.compact > input { width: 8.5rem; }
+  /* a conference's schools: the schools in short rows (six on screen, not two and a half) */
+  /* (10 Oct, the night phone tester: at 667 the tabs' row scrolled sideways and "Big 12" sat half under the middle panel,
+     not to be tapped where it showed - the tabs wrap onto a second row, every conference on screen) */
+  .panel.teamlist .confs { flex-wrap: wrap; row-gap: .3rem; margin-bottom: .45rem; }
+  .teamlist .confs button { flex: none; }
+  .teamlist .list .it { padding: .3rem .6rem; gap: .55rem; margin-bottom: .2rem; }
+  .teamlist .list .it .crest { width: 1.5rem; height: 1.65rem; font-size: .5rem; }
+  .teamlist .list .it small { display: none; }
+}
+/* a narrow phone (667-760 wide): the sides take less (a notch still gets its safe area), the logo goes from the top bar */
+@media (max-width: 760px) {
+  .screen, .final { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+  .topbar .logo { display: none; }
+}
+
+/* ------------------------------------------------------------------ 7 Oct, fixer 2: the desk tester's findings */
+/* a new career's "start here" (Home, shown once) */
+.startcard { display: grid; gap: .3rem; padding: .6rem .75rem; margin-bottom: .7rem; border: 1px solid rgba(61, 220, 132, .55); border-radius: .5rem; background: rgba(61, 220, 132, .07); font-size: max(.86rem, var(--fs-min)); line-height: 1.4; }
+.startcard > b { font-size: .95rem; }
+.startcard .btn { justify-self: start; }
+/* the offseason's middle panel: who left over who joined, each scrolling */
+.panel.offmid { display: flex; flex-direction: column; min-height: 0; }
+.offmid > .scroll { flex: 1 1 auto; min-height: 3rem; overflow-y: auto; }
+.offmid .row { font-size: max(.84rem, var(--fs-min)); padding: .14rem 0; line-height: 1.3; }
+/* the playoff: the field and a column a round */
+.playoffview { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .9rem; align-content: start; min-height: 0; flex: 1; padding: 2px; }
+.pocol { display: grid; gap: .5rem; align-content: start; }
+.pocol > h3 { margin: 0; }
+.poseed { display: flex; align-items: center; gap: .3rem; font-size: .88rem; padding: .1rem 0; }
+.poseed.me, .scorecard .row.me { color: var(--gold); }
+/* a score with no box score on this device: a card, not a button */
+.scorecard.nobox { cursor: default; }
+.scorecard.nobox:hover { background: rgba(255,255,255,.04); }
+/* the Heisman watch: the candidate's line wraps (it was cut with an ellipsis at 1440 wide) */
+.heisgrid .lead small { white-space: normal; }
+/* Timeout, greyed, says why under its name */
+.tobtn { flex-direction: column; gap: 0; line-height: 1.15; }
+.tobtn small { display: block; font-size: max(.68rem, var(--fs-min)); font-weight: 500; color: var(--dim); line-height: 1.1; }
+/* retention's roster in a narrow panel (a phone on its side): tighter cells, so Risk stays in view */
+.stable.roster.retaining th, .stable.roster.retaining td { padding-left: .2rem; padding-right: .2rem; }
+@media (max-width: 700px) { .stable.roster.retaining { font-size: max(.8rem, var(--fs-min)); } }
+/* (and its bar: the words above the buttons, not a column a word wide beside them) */
+.retaintext { flex: 1; min-width: 0; }
+@media (max-width: 760px) { .retainbar > .retaintext { flex-basis: 100%; } }
+/* the season recap's Heisman finalists: their lines wrap */
+.wraplines .lead small { white-space: normal; }
+
+/* ------------------------------------------------------------------ 7 Oct, fixer 3: the second phone tester's findings */
+/* (7 Oct, the second phone tester: at 667 x 375 the schools' lists took the room the matchup needed - the middle card
+   gets more of it on a short screen) */
+@media (max-height: 500px) {
+  .screen > .setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+  /* the picked mode in a line or two (the full sentence is the title and the desktop's line) */
+  .opts .modetip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: max(.74rem, var(--fs-min)); line-height: 1.25; color: var(--dim); margin-top: -.15rem; }
+  .overlay > .panel.pregame { max-height: 94%; }
+}
+/* a popup or a column that scrolls down: "More below" over its sticky buttons while there is (useScrollCue's data-below) */
+[data-below] > .stickyacts::before, [data-below] > .callacts::before, [data-below] > .opts.playopts::before { content: 'More below \25BE'; position: absolute; right: .2rem; top: .05rem; padding: .1rem .55rem; border-radius: .7rem; font-size: max(.72rem, var(--fs-min)); font-weight: 600; color: var(--gold); background: #0e121a; box-shadow: inset 0 0 0 1px var(--line2); pointer-events: none; }
+/* the play caller's formations: Special teams at the end of the strip, always on screen (Caller.tsx) */
+.ftabrow { display: flex; gap: .3rem; align-items: flex-start; margin-bottom: .6rem; flex: none; min-width: 0; }
+.ftabrow > .ftabs { flex: 0 1 auto; min-width: 0; margin-bottom: 0; }
+.ftabrow > button { flex: none; padding: .35rem .75rem; border-radius: .9rem; font-size: .88rem; font-weight: 600; white-space: nowrap; color: var(--gold); background: rgba(255,255,255,.05); }
+.ftabrow > button.on { background: var(--gold); color: #2a1d00; }
+/* the defence's settings: what the one picked does */
+.detail .segwhy { font-size: max(.74rem, var(--fs-min)); line-height: 1.3; color: var(--dim); margin: .2rem 0 .5rem; }
+/* the camera's name, under the buttons, over the play caller too */
+.camtoast { position: absolute; top: calc(max(.6rem, env(safe-area-inset-top)) + 3rem); right: max(2.6rem, env(safe-area-inset-right)); z-index: 6; padding: .4rem .75rem; border-radius: .45rem; background: rgba(8,10,14,.92); box-shadow: inset 0 0 0 1px var(--line2); font-size: max(.85rem, var(--fs-min)); font-weight: 600; }
+/* the 3D view lost (13 Oct): the game goes on; a tap builds the field again (under the scorebug, clear of the panels) */
+.hud > .fieldlost { position: absolute; top: calc(max(.6rem, env(safe-area-inset-top)) + 3.2rem); left: 50%; transform: translateX(-50%); z-index: 4; padding: .55rem 1rem; border-radius: .45rem; background: rgba(8,10,14,.85); box-shadow: inset 0 0 0 1px var(--line2); color: var(--dim); font-size: max(.85rem, var(--fs-min)); font-weight: 600; white-space: nowrap; }
+.hud > .fieldlost:disabled { opacity: .7; }
+/* the momentum meter: a tap explains it */
+.hud > .momentum { cursor: pointer; }
+.momentum .q { display: inline-block; width: .85rem; height: .85rem; margin-left: .2rem; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line2); font: 700 .58rem/.85rem Inter; font-style: normal; letter-spacing: 0; text-align: center; vertical-align: 1px; }
+.hud > .momentum.open { z-index: 7; }   /* (over the feed, while it explains itself) */
+.momentum .why { grid-column: 1 / -1; width: 0; min-width: 100%; margin-top: .25rem; font-size: max(.72rem, var(--fs-min)); font-weight: 500; line-height: 1.3; color: #d6dbe4; }
+/* watching every play: Next key play beside Skip */
+.skiprow { position: absolute; right: max(2.6rem, env(safe-area-inset-right)); bottom: max(.9rem, env(safe-area-inset-bottom)); display: flex; gap: .4rem; }
+.skiprow > .skip { position: static; }
+/* the replay's timeline: the two marks say what they are */
+.replaydock .rp-mark b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: .05rem; font: 700 .55rem/1 Inter; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: var(--gold); }
+.replaydock .rp-mark.wh b { color: var(--bad); }
+.rp-hint .sm { display: none; }
+@media (max-height: 500px), (max-width: 760px) {
+  .camtoast { right: max(.6rem, env(safe-area-inset-right)); top: calc(max(.6rem, env(safe-area-inset-top)) + 2.6rem); }
+  .skiprow { right: max(.6rem, env(safe-area-inset-right)); }
+  /* a phone: how to turn the camera, in short, and where the play is */
+  .replaydock .rp-row > .rp-hint { display: block; flex: 1 1 0; min-width: 4rem; font-size: max(.72rem, var(--fs-min)); }
+  .replaydock .rp-hint .lg { display: none; }
+  .replaydock .rp-hint .sm { display: inline; }
+  .replaydock .rp-top > .rp-phase { display: inline; font-size: max(.72rem, var(--fs-min)); }
+}
+/* the box score on a phone on its side: tighter rows, and the players' column wider than the scoring's (Lng was cut) */
+@media (max-height: 500px) {
+  .boxview .result .scoreline { margin: .1rem 0; font-size: .95rem; }
+  .boxview .result .scoreline .p { font-size: 1.25rem; }
+  .boxview .qtable th, .boxview .qtable td, .boxview .stable th, .boxview .stable td { padding: .2rem .25rem; font-size: max(.8rem, var(--fs-min)); }
+  div.boxview { grid-template-columns: 14rem minmax(0, .8fr) minmax(0, 1.2fr); }
+}
+
+/* ------------------------------------------------------------------ 8 Oct, fixer 4: the round-2 tester's findings */
+/* Home's play bar: the mode as a pick beside the button where the screen is short (CareerApp.tsx) */
+.modeselect, .modeline { display: none; }
+.panel.matchcard > .opts.playopts { box-shadow: 0 -1px 0 var(--line); }
+@media (max-height: 500px) {
+  .panel.matchcard > .opts.playopts { grid-template-columns: minmax(0, 7.2rem) minmax(0, 1fr); align-items: center; column-gap: .45rem; row-gap: .15rem; }
+  .panel.matchcard > .opts.playopts > .modepick { display: none; }
+  .panel.matchcard > .opts.playopts > .modeselect { display: block; min-height: 2.5rem; font-weight: 600; font-size: max(.85rem, var(--fs-min)); padding: .25rem .4rem; }
+  .panel.matchcard > .opts.playopts > .modeline { display: block; grid-column: 1 / -1; font-size: max(.72rem, var(--fs-min)); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel.matchcard > .opts.playopts > .btn { min-height: 2.5rem; padding: 0 .5rem; }
+  /* the practice and offseason rows on one line each */
+  .panel.matchcard .lastgame { padding: .4rem .6rem; }
+  .panel.matchcard .lastgame > span:nth-child(2) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(.85rem, var(--fs-min)); }
+  /* the Start here card, small */
+  .panel.matchcard .startcard { font-size: max(.76rem, var(--fs-min)); line-height: 1.3; gap: .15rem; padding: .4rem .55rem; margin: .1rem 0 .5rem; }
+  .panel.matchcard .startcard > b { font-size: max(.85rem, var(--fs-min)); }
+  .panel.matchcard .startcard .btn { min-height: 1.9rem; padding: 0 .7rem; font-size: max(.8rem, var(--fs-min)); }
+  /* the box score's Replay: ▶ alone */
+  .boxview .replay .rpword { display: none; }
+  .boxview .stable tr td.swhen { width: 3.6rem; }   /* (tr: this block is merged up the file in the build - it must outrank the plain rule) */
+  .boxview .stable tr td.swhen + td { font-size: max(.8rem, var(--fs-min)); line-height: 1.3; }
+}
+/* the box score's scoring: the time, and the score under it */
+.boxview .stable td.swhen { white-space: nowrap; color: var(--dim); width: 4.6rem; vertical-align: top; text-align: left; }
+.boxview .stable td.swhen b { display: block; color: var(--txt); font-weight: 600; }
+/* the roster's names give way before the NIL column does (8 Oct: "$5I" at 844) */
+.stable.roster td:first-child { max-width: 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------------------------------------------ 8 Oct, fixer 5: the round-3 tester's findings */
+/* "More below" sits on its buttons' top corner, not over the last rows above them (it hid the Final's Rushing row) */
+/* the Roster's columns (Roster.tsx); on a narrow screen the depth chart takes the budget column's room, the role is the
+   number's colour, a long name gives way and the arrows are a finger wide (a 25 px ▼ was half cut off at 667) */
+.hubgrid.rostergrid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .75fr); }
+.stable.roster.depth td:first-child { max-width: none; width: auto; overflow: visible; font-weight: 600; }
+.stable.roster.depth td.nm { max-width: 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rolekey { display: none; }
+@media (max-width: 900px) {
+  .hubgrid.rostergrid.depthview { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .hubgrid.rostergrid.depthview > .panel:nth-child(3) { display: none; }
+  .stable.roster.depth .rolecol { display: none; }
+  .hubgrid.rostergrid .rolekey { display: inline; }
+}
+@media (pointer: coarse), (max-height: 500px) {
+  .btn.mini.depthmove { width: 2.9rem; min-height: 2.9rem; font-size: .9rem; margin-left: .25rem; }
+}
+/* a team's name: it ends in "..." when its column is too narrow ("Kansas Sta"), and as a link it is as wide as it may be */
+.tname { max-width: 100%; }
+.tname > .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.teamlink { max-width: 100%; min-width: 0; }
+.list .it > .rec { white-space: nowrap; flex: none; }
+/* a row or a score card that opens a box score, with team names in it that open the team */
+.list .it[role='button'], .scorecard[role='button'] { cursor: pointer; }
+.list .it[role='button']:hover { background: rgba(255,255,255,.06); }
+.vs button.t { display: block; }
+/* Home's standings: each row's place, and the name gives way before the records (the All column was cut at 667) */
+.stable.homestand td.at { width: 1.5rem; padding-right: .1rem; }
+.stable.homestand td.nm { max-width: 0; width: 100%; overflow: hidden; text-align: left; }
+/* the next game at 667: "Week / 5 / Home" a word a line - the middle keeps a width, the names give way */
+@container (max-width: 32rem) {
+  .vs .t { width: auto; flex: 1 1 0; min-width: 0; }
+  .vs .mid { flex: 0 1 auto; min-width: 4.6rem; max-width: 8rem; padding: 0 .3rem; }
+}
+/* the new version's Reload, in the top bar (ui/Update.tsx); the floating bar at the top of a short screen */
+.iconbtn.updatechip { flex: none; white-space: nowrap; color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+@media (max-width: 1000px) { .topbar .updatechip .wide-only { display: none; } }   /* ("Update" alone on a phone: the long label pushed the tabs off) */
+@media (max-height: 500px) {
+  #root .updatebar { top: max(.4rem, env(safe-area-inset-top)); bottom: auto; padding: .3rem .4rem .3rem .8rem; font-size: max(.85rem, var(--fs-min)); gap: .6rem; }
+  #root .updatebar .btn { min-height: 2rem; padding: 0 .9rem; }
+}
+/* the top bar at 667: the crest goes from the stats pill (it cut the Season tab to "Seaso" when a rank showed) */
+@media (max-width: 760px) {
+  .topbar .statpill > .crest, .topbar .statpill > .statbtn + .sep { display: none; }
+  .topbar .statpill { padding: 0 .75rem; gap: .35rem; }
+}
+/* the recruiting news in a narrow column: a row is a line or two, the tag and the week ahead of the words (3-6 lines each) */
+@media (max-width: 1000px), (max-height: 500px) {
+  .list .it.newsrow { display: block !important; padding: .4rem .6rem; line-height: 1.35; margin-bottom: .2rem; }
+  .list .it.newsrow > * { display: inline; }
+  .list .it.newsrow > .pill, .list .it.newsrow > .when { margin-right: .4rem; }
+}
+/* the play's description at 844: three lines and "...", not cut through the middle of the second */
+@media (max-height: 500px) {
+  .caller .detail .desc { flex: none; overflow: hidden; -webkit-line-clamp: 3; }
+}
+/* a team's page on a phone: the position groups in one row that scrolls, a smaller head - room for the roster (the page's
+   one column may be narrower than a row that scrolls: it was as wide as the groups, and Close went off the screen) */
+.overlay > .panel.teamview { grid-template-columns: minmax(0, 1fr); }
+/* (and its roster's names give way at 9rem, not the season's line - it was four words wide, each row six lines tall) */
+.teamview .stable.roster td:first-child { width: auto; max-width: 9rem; }
+.teamview .ftabs.tvgroups { flex-wrap: wrap; }
+@media (max-height: 500px) {
+  .overlay > .panel.teamview .ftabs.tvgroups { flex-wrap: nowrap; margin-bottom: .35rem; }
+  .overlay > .panel.teamview .tvhead .crest.lg { width: 2.6rem; height: 2.9rem; font-size: .72rem; }
+  .overlay > .panel.teamview .tvunits > div { padding: .12rem .2rem; }
+  .overlay > .panel.teamview .tvunits b { font-size: .95rem; }
+}
+
+/* ------------------------------------------------------------------ 8 Oct, fixer 7: a phone, readable and roomy */
+/* the pieces a phone uses (ui/common.tsx usePhoneLayout, PaneTabs, Sheet); a desktop hides them or never draws them */
+.panetabs, .budgetstrip { display: none; }
+.overlay.sheetov { position: fixed; z-index: 30; }
+.overlay > .panel.sheet { width: min(46rem, calc(100% - 1rem)); max-height: calc(100% - .8rem); overflow-y: auto; }
+.sheethead { display: flex; align-items: center; gap: .6rem; position: sticky; top: -1rem; z-index: 2; margin: -1rem -1rem .5rem; padding: .6rem 1rem .5rem; background: #0e121a; box-shadow: 0 1px 0 var(--line); }
+.sheethead .sheettitle { flex: 1; min-width: 0; font: 600 1.15rem Inter; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheethead .btn { min-height: 2.5rem; }
+.sheet .rtop .big, .sheet .sheethead + h3.cap { display: none; }
+.rosterbar { display: flex; gap: .5rem; align-items: stretch; margin-bottom: .4rem; }
+.rosterbar > .seg { flex: 1 1 auto; }
+.hubgrid.recgrid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .8fr); }
+.contents { display: contents; }
+.injfold { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; }
+.injfold .cap { font: 600 max(.85rem, var(--fs-min)) Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+/* the matchup's rows on a phone (Matchup.tsx): yours named and first, the numbers big */
+.matchup.short .mrow { grid-template-columns: minmax(0, 1fr) 2.5rem 1.5rem 2.5rem minmax(7rem, auto); gap: .3rem; padding: .3rem .55rem; font-size: 1rem; }
+.matchup.short .mname { color: var(--txt); font-weight: 500; line-height: 1.15; overflow-wrap: anywhere; }
+.matchup.short .mvsname { color: var(--dim); font-weight: 400; }
+.matchup.short .mnum { font: 700 1.35rem Inter; text-align: center; font-variant-numeric: tabular-nums; }
+.matchup.short .mvs { text-align: center; color: var(--dim); font-size: max(.8rem, var(--fs-min)); }
+.matchup.short .mverdict { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; white-space: nowrap; }
+.matchup.short .mverdict .pill { font-size: max(.85rem, var(--fs-min)); }
+.matchup.short .mrow.mkey { background: none; padding-top: 0; padding-bottom: 0; color: var(--dim); font-size: max(.8rem, var(--fs-min)); text-align: center; font-weight: 600; }
+.matchup .mnote { font-size: max(.8rem, var(--fs-min)); color: var(--dim); margin-top: .1rem; }
+/* this week's practice in the game plan popup: a finger's size */
+.pregame { container-type: inline-size; }
+.overlay > .panel.pregame { width: min(48rem, 94%); }   /* (wide enough for the seven units, four a row) */
+@container (max-width: 30rem) { .mfocus.big .mfu .btn.mini { width: 2.2rem; min-height: 2.2rem; } }
+.mfocus.big { box-shadow: none; padding: 0; margin: 0; }
+.mfocus.big .mfgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; margin: .5rem 0 .4rem; }
+.mfocus.big .mfu { display: grid; justify-items: center; gap: .15rem; text-align: center; padding: .35rem .1rem; border-radius: .45rem; background: rgba(255,255,255,.04); }
+.mfocus.big .mfu > div { display: flex; align-items: center; gap: .25rem; }
+.mfocus.big .mfu b { font-size: 1.25rem; min-width: 1.2rem; }
+.mfocus.big .mfu small { font-size: max(.82rem, var(--fs-min)); }
+.mfocus.big .mfu .btn.mini { width: 2.5rem; min-height: 2.5rem; margin: 0; font-size: 1.1rem; }
+@container (max-width: 46rem) { .mfocus.big .mfgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-height: 500px), (max-width: 940px) {
+  /* (8 Oct, the owner: "the whole mobile game felt really hard to read" - a phone's root was 12.5 px, its captions 9 to 10 px
+     in grey on dark. On a phone the root is 15 px, nothing a player reads is under 13 px (--fs-min: the floor of every small
+     size, here and in the screens), and the greys are lighter) */
+  :root { font-size: 15px; --fs-min: 13px; --dim: #b9c1ce; --mute: #99a3b4; }
+  .screen, .final { padding-left: max(.7rem, env(safe-area-inset-left)); padding-right: max(.7rem, env(safe-area-inset-right)); }
+  small { font-size: max(.83em, var(--fs-min)); }   /* (a bare <small> in a .kv row came to 11 px) */
+  .hub { margin-top: .45rem; }
+  .panel { padding: .7rem .8rem; }
+  .sheethead { top: -.7rem; margin: -.7rem -.8rem .5rem; padding: .5rem .8rem .45rem; }
+  /* the top bar: the tabs get the room (the logo and the crest go; the title screen has the name) */
+  .topbar { gap: .45rem; }
+  .topbar .logo, .topbar .statpill > .crest, .topbar .statpill > .statbtn + .sep { display: none; }
+  .topbar .statpill { padding: 0 .7rem; gap: .35rem; }
+  .tabs button { padding: .3rem .55rem; font-size: .95rem; }
+  /* (8 Oct: what a finger presses is 36 px tall or more - the top bar's tabs were 28, the game's buttons 33, the rows of choices 31) */
+  .tabs button, .topbar .iconbtn, .topbar .statpill { min-height: 2.4rem; }
+  .topbar .statbtn { align-self: stretch; align-items: center; }
+  .seg button { min-height: 2.4rem; }
+  .scorebug { height: 2.4rem; }
+  .hudbtns button { height: 2.4rem; min-width: 2.4rem; }
+  .hud > .momentum { top: calc(max(.4rem, env(safe-area-inset-top)) + 2.95rem); }
+  .replaydock .rp-hide { height: 2.4rem; }
+  .linkbtn { min-height: 2.4rem; }
+  .ftabs button, .ftabrow > button, .filters.compact > *, .btn.mini { min-height: 2.4rem; }
+  .btn.mini { min-width: 2.4rem; }
+  .seg button { min-width: 2.4rem; }
+  .overlay > .panel.teamview .tvhead .btn, .helphead .btn { min-height: 2.4rem; }
+  .focusrow { grid-template-columns: minmax(0, 1fr) 2.5rem auto 2.5rem 3rem; }
+  .focusrow .btn { min-height: 2.4rem; }
+  .slider input[type=range] { min-height: 2.4rem; }
+  /* columns one at a time, a popup sheet, a strip for the money */
+  .panetabs { display: flex; flex: none; margin-bottom: .45rem; }
+  .panetabs button { padding: .5rem .3rem; font-size: .95rem; }
+  .hubgrid.panes, .hubgrid.onecol { grid-template-columns: minmax(0, 1fr) !important; }
+  .hubgrid.panes > .pane:not(.on) { display: none !important; }   /* (!: a column's own style says flex) */
+  .budgetstrip { display: inline-flex; align-items: center; gap: .3rem; flex: none; padding: 0 .75rem; min-height: 2.6rem; border-radius: .5rem; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--line2); white-space: nowrap; font-size: .95rem; text-align: left; }
+  .budgetstrip.wide { display: flex; width: 100%; margin-bottom: .45rem; overflow: hidden; }
+  /* Home: the next game is the screen, the standings and the country a column beside it */
+  .hubgrid.homegrid { grid-template-columns: minmax(0, 1fr) minmax(12.5rem, 30%); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+  .hubgrid.homegrid > .matchcard { grid-column: 1; grid-row: 1 / span 2; }
+  .hubgrid.homegrid > .panel:not(.matchcard) { grid-column: 2; padding: .55rem .6rem; }
+  .hubgrid.homegrid > .panel.stand { order: -1; }
+  .hubgrid.homegrid > .panel:not(.matchcard) h3.cap { margin-bottom: .35rem; }
+  .hubgrid.homegrid .list .it { padding: .4rem .5rem; gap: .4rem; }
+  .panel.matchcard .vs { margin: .1rem 0 .4rem; }
+  .panel.matchcard .vs .crest.lg { width: 3.4rem; height: 3.8rem; font-size: .95rem; }
+  .panel.matchcard .vs .t b { font-size: 1.15rem; }
+  .panel.matchcard .vs .t small { font-size: 1rem; }
+  .panel.matchcard .vs .mid { font-size: .95rem; }
+  .panel.matchcard .vs .mid b { font-size: 1.35rem; }
+  /* (9 Oct, the owner: the practice focus seen on Home without scrolling - on a phone, its line: game prep and the points) */
+  .panel.matchcard .lastgame.practicerow { padding: .3rem .6rem; }
+  .matchup { gap: .25rem; margin-top: .3rem; }
+  .matchup .mhead .btn.mini { min-height: 2.4rem; font-size: .9rem; padding: 0 .7rem; }
+  .panel.matchcard > .opts.playopts { grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); }
+  .panel.matchcard > .opts.playopts > .modeselect, .panel.matchcard > .opts.playopts > .btn { min-height: 2.9rem; font-size: 1.02rem; }
+  /* the game plan popup: wide, to the screen's edges */
+  .overlay > .panel.pregame { width: min(54rem, calc(100% - 1rem)); max-height: calc(100% - .8rem); }
+  /* Roster: the table at a reading size, its rows a finger tall; the positions in one row that scrolls */
+  .hubgrid.rostergrid .stable.roster { font-size: 1rem; }
+  .hubgrid.rostergrid .stable.roster td { padding-top: .5rem; padding-bottom: .5rem; }
+  .hubgrid.rostergrid .stable.roster th { padding-top: .45rem; padding-bottom: .45rem; }
+  .ftabs.rosterpos { flex-wrap: nowrap !important; }
+  .ftabs button { padding: .4rem .75rem; }
+  /* (8 Oct, round-5 tester: three players on screen at 844 x 390 - the switch, the positions and the money one row) */
+  .rosterbar { align-items: center; gap: .4rem; margin-bottom: .35rem; }
+  .rosterbar > .seg { flex: none; }
+  .rosterbar > .seg button { padding: .4rem .65rem; }
+  .rosterbar > .ftabs.rosterpos { flex: 1 1 auto; min-width: 0; margin: 0; }
+  .rosterbar > .budgetstrip { min-height: 2.4rem; padding: 0 .6rem; }
+  .ftabs button.injchip { color: var(--bad); box-shadow: inset 0 0 0 1px rgba(255,107,119,.4); }
+  .ftabs button.injchip.on { background: rgba(255,107,119,.2); color: var(--txt); }
+  .stable.roster th .thkey { margin-left: .6rem; font-weight: 400; }
+  .hubgrid.rostergrid .injuryreport { margin-bottom: .45rem; }
+  .lastgame.recnudge { margin-top: .3rem; padding: .3rem .6rem; }
+  .hubgrid.rostergrid .stable.roster.depth td { padding-top: .2rem; padding-bottom: .2rem; }
+  /* Recruiting: the filters and the key in a popup (a button beside the tabs), the rows a little tighter */
+  .ftabrow > .filterbtn { color: var(--txt); min-height: 2.3rem; }
+  .ftabrow > .filterbtn.on { background: #e9edf3; color: #0d1118; }
+  .sheet .filters.sheetfilters { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+  .sheet .filters.sheetfilters > * { min-height: 2.6rem; font-size: 1rem; }
+  .sheet .filters.sheetfilters > input { grid-column: 1 / -1; }
+  .hubgrid.recgrid .list .it { padding: .35rem .7rem; margin-bottom: .2rem; }
+  /* Staff: the lists start near the top - no pane title, the choices on one row, a coach's ratings on one line, his button beside them */
+  .hubgrid.panes h3.cap.panecap { display: none; }
+  .staffpicks { display: flex; flex-wrap: wrap; align-items: center; column-gap: .7rem; margin-bottom: .35rem; }
+  .staffpicks > * { margin: 0 !important; }
+  .staffpicks > .seg { flex: 1 1 14rem; }
+  .staffpicks > select { flex: 1 1 12rem; min-height: 2.4rem; }
+  .list .it .coachr b { display: inline; }
+  .list .it .coachr { gap: .2rem .8rem; }
+  .list .it.coachit { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .6rem; align-items: center; padding: .4rem .7rem; }
+  .list .it.coachit > * { grid-column: 1 / -1; }
+  .list .it.coachit > .coachr { grid-column: 1; }
+  .list .it.coachit > .btn { grid-column: 2; grid-row: 2; margin-top: 0 !important; }
+  /* Recruiting: the rows at a reading size, a little tighter; Auto manage and the money a button at the end of the tabs */
+  .list .it b { font-size: 1.02rem; }
+  .hubgrid.recgrid .list .it { padding: .45rem .7rem; margin-bottom: .25rem; }
+  .ftabrow > .budgetstrip { min-height: 2.3rem; padding: 0 .65rem; border-radius: .9rem; }
+  /* Home's card: the teams in a row, crest beside name (the matchup's four rows and Play fit under them) */
+  .hubgrid.homegrid { grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .panel.matchcard .vs { margin: .15rem 0 .35rem; gap: .5rem; }
+  .panel.matchcard .vs .t { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .55rem; align-items: center; text-align: left; width: auto; flex: 1 1 0; min-width: 0; }
+  .panel.matchcard .vs .t .crest.lg { grid-row: 1 / span 2; margin: 0; width: 2.7rem; height: 3rem; font-size: .8rem; }
+  .panel.matchcard .vs .t > b, .panel.matchcard .vs .t > small { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel.matchcard .vs .t:last-child { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+  .panel.matchcard .vs .t:last-child .crest.lg { grid-column: 2; }
+  .panel.matchcard .vs .t:last-child > b { grid-column: 1; grid-row: 1; }
+  .panel.matchcard .vs .t:last-child > small { grid-column: 1; grid-row: 2; }
+  .panel.matchcard .vs .mid { flex: none; min-width: 0; max-width: none; line-height: 1.25; }
+  .panel.matchcard .vs .mid b { font-size: 1.15rem; }
+  .panel.matchcard > .opts.playopts > .modeline { display: none; }
+  .matchup.short .mrow { padding: .2rem .55rem; }
+  .matchup.short .mnum { line-height: 1.25; }
+  .matchup.short .mrow.mkey { padding: 0 .55rem; }
+  .matchup.short .mrow.mkey h3.cap { margin: 0; text-align: left; }
+  .stable.homestand td { padding-top: .28rem; padding-bottom: .28rem; }
+  /* a panel's buttons that stay at its foot cover the panel's own padding, a phone's (it was 1rem: "More below" showed with nothing below) */
+  .panel.matchcard > .opts { bottom: -.7rem; margin-bottom: -.7rem; padding-bottom: .7rem; }
+  .stickyacts { bottom: -.7rem; margin-bottom: -.7rem; padding-bottom: .7rem; }
+  .ftabrow > .budgetstrip { color: var(--txt); }
+  /* the game plan's choices a finger tall */
+  .stylerow .seg button { padding: .5rem .35rem; }
+  /* a player's popup: his ratings in two columns */
+  .sheet .rat { grid-template-columns: 1fr 1fr; }
+  /* the sim's plays under the momentum meter, not over it */
+  .simfeed { top: calc(max(.4rem, env(safe-area-inset-top)) + 5.5rem); transform: translateX(-50%); width: min(46rem, calc(100% - 1rem)); max-height: calc(100% - max(.4rem, env(safe-area-inset-top)) - 6rem); overflow-y: auto; padding: .6rem .8rem; }
+  .simfeed .feed { max-height: 24vh; }
+  /* the play caller: its side columns by the screen's width, so the plays keep two columns at 667 */
+  .caller { padding-left: max(.6rem, env(safe-area-inset-left)); padding-right: max(.6rem, env(safe-area-inset-right)); grid-template-columns: clamp(9rem, 21vw, 13rem) minmax(0, 1fr) clamp(12rem, 27vw, 14rem); gap: .5rem; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+  .caller .detail .callacts .btn { padding: 0 .5rem; }
+  /* the matchup's phone rows win over the narrow card's (the name kept the whole row at 667) */
+  .matchup.short .mname { grid-column: auto; font-size: 1rem; color: var(--txt); }
+  /* the replay's two marks: a size that can be read over the timeline */
+  .replaydock .rp-mark b { font-size: 12px; }
+  /* the box score: the result, and one column for the scoring or a team's players */
+  /* (8 Oct, the owner: the team stats were cut off under the right part - "make the right part a little narrower, it doesn't
+     need to be that wide". The result and team stats get just over half; the scoring / players column the rest) */
+  div.boxview.two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  div.boxview.two .result .stable td:first-child { white-space: normal; }
+  /* (10 Oct, the night phone tester: what a finger presses under 32 px tall - Home's games around the country and the
+     schedule's opponents 23-24, Practice's Auto manage box 18, the replay's Done 35. Each a finger tall here; Home's
+     standings too, the name the row's height) */
+  .hubgrid.homegrid .list .it { padding-top: .1rem; padding-bottom: .1rem; }
+  .hubgrid.homegrid .list .it .teamlink, .stable.sched .teamlink, .stable.homestand .teamlink { padding: .45rem 0; }
+  .stable.homestand td { padding-top: 0; padding-bottom: 0; }
+  .autobox { min-height: 2.9rem; }
+  .autobox input { width: 1.5rem; height: 1.5rem; }
+  .replaydock .rp-done, .replaymini .rp-done { min-height: 2.7rem; }
+  /* (and the new career's Coach button, in a third of a phone: its school's name on one line when it can be) */
+  .stickyacts > .btn.coachbtn { padding: .3rem .6rem; line-height: 1.2; }
+  /* (10 Oct, the night phone tester: at 844 "Coach's call" touched its border - the call's column is 14 rem at most on a
+     phone, too narrow for it beside Timeout; "Coach" here, as at 667) */
+  .callacts .cc-long { display: none; }
+  .callacts .cc-short { display: inline; }
+}
+/* a narrow phone (667-760 wide, on its side): the top bar's rank goes (Home has it) and the tabs are tighter; the game's
+   scorebug loses its crests and "you" and the buttons their words, so the two do not meet. (Its own condition: the
+   build merges a block into the first one with the same condition, ahead of the phone block above) */
+@media (max-width: 760px) and (orientation: landscape) {
+  .topbar .statpill .rank { display: none; }
+  .topbar .tabs button { padding: .3rem .45rem; font-size: .92rem; }
+  /* (9 Oct, the final tester: at 667 the Season tab was cut off behind the stat pill - the record goes too; Home has it) */
+  .topbar .statpill .recw { display: none; }
+  .game .scorebug { font-size: max(.85rem, var(--fs-min)); }
+  .game .scorebug .crest, .game .scorebug .you, .hudbtns .md { display: none; }
+  .game .scorebug .pts { font-size: 1.05rem; min-width: 1.8rem; padding: 0 .4rem; }
+  .game .scorebug .tm { padding: 0 .4rem; }
+  .game .scorebug .clk, .game .scorebug .dd { padding: 0 .45rem; }
+  .game .hudbtns button { padding: 0 .45rem; font-size: max(.85rem, var(--fs-min)); }
+  /* (8 Oct, round-5 tester: the play caller's right column at 667 x 375 - "Coach's call" on two lines, "Cushion" cut, the
+     settings under the buttons. The column takes a little from the plays (two cards a row still), the gaps are smaller
+     and the button says "Coach") */
+  .caller { grid-template-columns: clamp(8.5rem, 20vw, 13rem) minmax(0, 1fr) clamp(12rem, 31vw, 14rem); gap: .4rem; }
+  .caller .panel { padding: .55rem .6rem; }
+  .caller .detail .segwhy { margin: .15rem 0 .35rem; }
+  .caller .detail .seg button { padding-left: .15rem; padding-right: .15rem; }
+  .caller .detail .callacts { padding-top: .4rem; }
+  .caller .detail .callacts .row2 { gap: .35rem; margin-top: .3rem; }
+  .caller .detail .callacts .btn { padding: 0 .3rem; }
+  .caller .detail .callacts .btn.wide { margin-top: .35rem !important; }
+  .callacts .cc-long { display: none; }
+  .callacts .cc-short { display: inline; }
+}
+/* First-time tips (ui/Tip.tsx): one small popup per screen, once. 15px on a phone (1rem), never under the 13px floor. */
+.overlay.tipov { position: fixed; z-index: 30; }
+.overlay > .panel.tippanel { width: min(34rem, calc(100% - 2rem)); max-height: calc(100% - 1.2rem); overflow-y: auto; gap: .45rem; font-size: max(1rem, var(--fs-min)); line-height: 1.35; box-shadow: inset 0 0 0 1px rgba(61, 220, 132, .55); }
+.tippanel h4 { font: 700 1.15rem Inter; margin: 0; }
+.tippanel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.tippanel li b { color: var(--txt); }
+.tipacts { display: flex; align-items: center; gap: 1rem; margin-top: .25rem; }
+@media (max-height: 500px) { .overlay > .panel.tippanel { padding: .7rem .9rem; gap: .3rem; } .tippanel ul { gap: .15rem; } }
+/* the feedback invitation (20 Oct, FeedbackSheet.tsx FeedbackInvite): the tip's card, a few lines, Send / Not now, the small way out */
+.overlay > .panel.tippanel.fbinvite { width: min(28rem, calc(100% - 2rem)); }
+.tippanel.fbinvite p { margin: 0; }
+.tippanel.fbinvite .tipacts { flex-wrap: wrap; gap: .5rem .75rem; }
+.tippanel.fbinvite .tipacts .linkbtn { margin-left: auto; color: var(--dim); font-weight: 500; }
+
+/* game prep, shown where the focus points are set (PrepBar.tsx) */
+.prepbar { margin: .25rem 0 .35rem; }
+.prepbar .prepline { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.9rem, var(--fs-min)); }
+.prepbar .prepx { color: var(--dim); font-size: max(.85rem, var(--fs-min)); margin-left: auto; }
+.prepbar .prepx b { color: var(--txt); }
+.prepbar .prepmeter { height: .4rem; border-radius: .25rem; background: rgba(255,255,255,.08); overflow: hidden; margin: .25rem 0 .1rem; }
+.prepbar .prepmeter i { display: block; height: 100%; border-radius: .25rem; background: var(--dim); }
+.prepbar[data-level="high"] .prepmeter i { background: var(--good); }
+.prepbar[data-level="all in"] .prepmeter i { background: var(--gold); }
+.prepbar[data-level="low"] .prepmeter i { background: #ff8790; }
+.prepbar .prephint { font-size: max(.8rem, var(--fs-min)); line-height: 1.4; }
+
+/* (9 Oct, the final tester: at 667 the tabs still ran under the stat pill with a recruiting badge, and the Home standings cut
+   "Alabama" to "Alaba..." - the tabs a little tighter, and the standings keep the conference record only (the overall is on
+   the Standings tab). Its own condition, for the build's merging) */
+@media (max-width: 700px) and (orientation: landscape) {
+  .topbar .tabs button { padding: .3rem .32rem; }
+  .stable.homestand.confstand th:last-child, .stable.homestand.confstand td:last-child { display: none; }
+}
+/* (9 Oct, the final tester: on a desktop Help's Glossary tab was off the right edge of its strip, with no cue that it
+   scrolled - on a screen with the room the tabs wrap onto a second row. Its own condition, for the build's merging) */
+@media (min-width: 820px) and (min-height: 501px) { .ftabs.helptabs { flex-wrap: wrap; row-gap: .35rem; } }
+
+/* (10 Oct, the night phone tester, at 844: Scheduling's red "Recruiting" pill over the "10 players outbid you" beside it - a
+   row's pill keeps its width, the words give way) */
+.lastgame > .pill { flex: none; }
+/* (and the box score's team tabs: "Southeast Missouri State" over "Iowa State" - each name stays in its own tab, "..." when
+   it does not fit; the full name is its title) */
+.seg.boxsides button { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: .45rem; padding-right: .45rem; }
+/* (and Coach's call: its words touched its border - it had no padding) */
+.callacts .ccbtn { min-width: 0; padding: 0 .4rem; }
+
+/* SEND FEEDBACK (20 Oct, ui/FeedbackSheet.tsx): over How to play (40), under the app's own questions (50) */
+.overlay.sheetov.feedbackov { z-index: 45; }
+.overlay > .panel.sheet:has(> .feedback) { width: min(34rem, calc(100% - 1rem)); }
+.feedback { display: grid; gap: .5rem; font-size: max(.95rem, var(--fs-min)); }
+.feedback textarea, .feedback input[type=text] { font: inherit; font-size: max(1rem, 16px); color: var(--txt); background: rgba(255,255,255,.06); border: 1px solid var(--line2); border-radius: .4rem; padding: .45rem .6rem; min-width: 0; width: 100%; box-sizing: border-box; }
+/* (a phone on its side keeps the field short; 16 px text so iOS does not zoom the page in on it) */
+.feedback textarea { height: clamp(4.5rem, 30vh, 10rem); resize: vertical; line-height: 1.4; }
+.feedback textarea:focus, .feedback input[type=text]:focus { outline: 1px solid var(--blue); }
+.feedback .fbcount { justify-self: end; margin-top: -.3rem; font-size: max(.8rem, var(--fs-min)); color: var(--dim); }
+.feedback .fbstatus:empty { display: none; }
+.feedback .fbhoney { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.feedback .stickyacts { margin-top: .2rem; }
+/* (the keyboard up on a phone on its side leaves a strip ~130-180 px high: the message on the left at the strip's height,
+   the reply field and Send on the right - nothing under the keyboard. --fbh and .fbshort: FeedbackSheet.tsx) */
+.overlay.feedbackov.fbshort > .panel.sheet { max-height: calc(100% - .3rem); padding-top: .35rem; padding-bottom: .35rem; }
+.overlay.feedbackov.fbshort .sheethead { top: -.35rem; margin-top: -.35rem; margin-bottom: .3rem; padding-top: .25rem; padding-bottom: .25rem; }
+.overlay.feedbackov.fbshort .sheethead .sheettitle { font-size: 1rem; }
+.overlay.feedbackov.fbshort .sheethead .btn { display: none; }
+.overlay.feedbackov.fbshort .feedback { grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem); column-gap: .6rem; row-gap: .35rem; align-content: start; }
+.overlay.feedbackov.fbshort .feedback > .dim { display: none; }
+.overlay.feedbackov.fbshort .feedback > :not(textarea) { grid-column: 2; }
+.overlay.feedbackov.fbshort .feedback textarea { grid-column: 1; grid-row: 1 / span 4; height: max(3rem, calc(var(--fbh, 100vh) - 3.6rem)); resize: none; }
+.overlay.feedbackov.fbshort .feedback .fbcount { justify-self: start; margin-top: 0; }
+.overlay.feedbackov.fbshort .feedback .stickyacts { position: static; margin: 0; padding: 0; background: none; }
+.overlay.feedbackov.fbshort .feedback .stickyacts .btn { flex: 1; padding: 0 .6rem; }

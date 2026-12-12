@@ -1,0 +1,26 @@
+node_modules/
+.npm-cache/
+dist/
+.vite/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+tools/play/out/
+fixtures/
+
+# Additional generated output excluded from sandbox change capture.
+build/
+.cache/
+.npm/
+.vitest/
+*.tsbuildinfo
+# If auxiliary Python tools are used during development.
+.venv/
+venv/
+__pycache__/
+*.py[cod]

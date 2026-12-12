@@ -1,0 +1,20 @@
+/* The bridge between key plays (GameScreen.tsx, bridge.ts): a short summary of what happened since the last key play, over
+   the field, with the scorebug ticking over from where the last key play left it. 13px floor for every line on a phone. */
+.bridge { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); width: min(30rem, 92%); padding: .75rem 1rem .6rem; z-index: 6; cursor: pointer; animation: bridgein .2s ease-out; }
+@keyframes bridgein { from { opacity: 0; transform: translate(-50%, -46%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.bridge .bhead { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; flex-wrap: wrap; font-size: max(.9rem, 13px); }
+.bridge .bhead b { letter-spacing: .02em; }
+.bridge .bscore { font-size: max(1.05rem, 13px); margin: .25rem 0 .35rem; font-variant-numeric: tabular-nums; }
+.bridge .bmore { font-size: max(.85rem, 13px); }
+.bridge .bline { font-size: max(.92rem, 13px); padding: .18rem 0; border-top: 1px solid var(--line); }
+.bridge .bline.score { color: var(--gold); font-weight: 600; }
+.bridge .bline.turnover { color: var(--bad); }
+.bridge .bnow { font-size: max(.95rem, 13px); margin-top: .35rem; padding-top: .3rem; border-top: 1px solid var(--line2); }
+.bridge .bgo { font-size: max(.8rem, 13px); text-align: right; margin-top: .3rem; color: var(--dim); }
+.scorebug.flash .pts, .scorebug.flash .clk em, .scorebug.flash .dd { animation: bflash 1s ease-out; }
+@keyframes bflash { 0% { background: rgba(255, 210, 90, .55); } 100% { background: transparent; } }
+@media (max-height: 460px) {
+  .bridge { top: 58%; padding: .5rem .8rem .4rem; }
+  .bridge .bscore { margin: .15rem 0 .2rem; }
+  .bridge .bline { padding: .1rem 0; }
+}
